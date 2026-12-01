@@ -95,9 +95,8 @@ class AudioCache {
     var total = files.values.fold<int>(0, (sum, s) => sum + s.size);
     if (total <= maxBytes) return;
     final oldestFirst =
-        files.entries.toList()..sort(
-          (a, b) => _lastUse(a.value).compareTo(_lastUse(b.value)),
-        );
+        files.entries.toList()
+          ..sort((a, b) => _lastUse(a.value).compareTo(_lastUse(b.value)));
     for (final entry in oldestFirst) {
       if (total <= maxBytes) break;
       total -= entry.value.size;

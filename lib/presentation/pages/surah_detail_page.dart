@@ -17,7 +17,9 @@ import '../blocs/pulse_bloc.dart';
 import '../blocs/quran_bloc.dart';
 import '../blocs/settings_bloc.dart';
 import '../widgets/widgets.dart';
+import 'hifz_page.dart';
 import 'mushaf_view.dart';
+import '../../core/utils/quran_marks.dart';
 import 'quran_page.dart' show NumberBadge;
 
 /// "Continue reading" position, stored in SharedPreferences.
@@ -58,13 +60,27 @@ String translationLanguageOf(String edition) {
 bool isLtrLanguage(String languageCode) =>
     const {'en', 'tr'}.contains(languageCode);
 
+/// Quran reader for one surah, or for a whole para ([SurahDetailPage.juz]).
 class SurahDetailPage extends StatefulWidget {
-  final Surah surah;
+  /// The surah being read (null in para mode).
+  final Surah? surah;
+
+  /// The para (1..30) being read (null in surah mode).
+  final int? juz;
 
   /// Optional ayah (1-based, within the surah) to scroll to when opened.
   final int? initialAyah;
 
-  const SurahDetailPage({super.key, required this.surah, this.initialAyah});
+  const SurahDetailPage({
+    super.key,
+    required Surah this.surah,
+    this.initialAyah,
+  }) : juz = null;
+
+  /// Reads para [juz] from start to end, across surahs.
+  const SurahDetailPage.juz({super.key, required int this.juz})
+    : surah = null,
+      initialAyah = null;
 
   @override
   State<SurahDetailPage> createState() => _SurahDetailPageState();
@@ -86,8 +102,25 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
     super.initState();
     _edition = _readEdition();
     _load();
-    QuranLastRead.save(widget.surah.number, widget.initialAyah ?? 1);
+    final surah = widget.surah;
+    if (surah != null) {
+      QuranLastRead.save(surah.number, widget.initialAyah ?? 1);
+    }
   }
+
+  bool get _isJuz => widget.juz != null;
+
+  /// Surah number / English name of [ayah] (para mode mixes surahs).
+  int _surahNo(Ayah ayah) => widget.surah?.number ?? ayah.surahNumber ?? 0;
+  String _surahName(Ayah ayah) =>
+      widget.surah?.englishName ?? ayah.surahEnglishName ?? '';
+
+  /// Reader title: the surah's name, or "Para n".
+  String _heading(AppLocalizations l10n) =>
+      widget.surah?.englishName ?? l10n.juzN(widget.juz!);
+
+  String get _arabicHeading =>
+      widget.surah?.name ?? QuranMarks.juzNames[widget.juz! - 1];
 
   @override
   void dispose() {
@@ -106,11 +139,19 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
   String get _translationLang => translationLanguageOf(_edition);
 
   void _load({bool forceRefresh = false}) {
-    _ayahsFuture = sl<QuranRepository>().getSurahWithTranslation(
-      widget.surah.number,
-      translationEdition: _edition,
-      forceRefresh: forceRefresh,
-    );
+    final repo = sl<QuranRepository>();
+    _ayahsFuture =
+        _isJuz
+            ? repo.getJuz(
+              widget.juz!,
+              translationEdition: _edition,
+              forceRefresh: forceRefresh,
+            )
+            : repo.getSurahWithTranslation(
+              widget.surah!.number,
+              translationEdition: _edition,
+              forceRefresh: forceRefresh,
+            );
   }
 
   GlobalKey _keyFor(int ayah) => _ayahKeys.putIfAbsent(ayah, GlobalKey.new);
@@ -119,7 +160,11 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
   /// yet, so jump to an estimated offset first and retry a few frames.
   void _scrollToInitial(int itemCount, int index, [int attempt = 0]) {
     if (!mounted || attempt > 6) return;
-    final ctx = _ayahKeys[widget.initialAyah]?.currentContext;
+    final surah = widget.surah;
+    final initial = widget.initialAyah;
+    if (surah == null || initial == null) return;
+    final ctx =
+        _ayahKeys[QuranMarks.globalAyah(surah.number, initial)]?.currentContext;
     if (ctx != null) {
       Scrollable.ensureVisible(
         ctx,
@@ -145,7 +190,7 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
         '${now.year.toString().padLeft(4, '0')}'
         '${now.month.toString().padLeft(2, '0')}'
         '${now.day.toString().padLeft(2, '0')}';
-    return 'surah_${widget.surah.number}_$day';
+    return '${_surahMediaId}_$day';
   }
 
   bool _alreadyLoggedToday(String id) {
@@ -169,41 +214,44 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
       return;
     }
     _loggedIds.add(id);
-    // Finished this surah: "Continue reading" points at the next one.
-    final next = widget.surah.number < 114 ? widget.surah.number + 1 : 1;
-    QuranLastRead.save(next, 1);
+    final surah = widget.surah;
+    if (surah != null) {
+      // Finished this surah: "Continue reading" points at the next one.
+      QuranLastRead.save(surah.number < 114 ? surah.number + 1 : 1, 1);
+    }
     final activity = SpiritualActivity(
       id: id,
       type: 'quran',
-      subType: widget.surah.englishName,
+      subType: _heading(l10n),
       timestamp: DateTime.now(),
-      points: 20, // 20 points for reading a surah
+      // 20 points for a surah, 40 for a whole para.
+      points: _isJuz ? 40 : 20,
     );
     context.read<PulseBloc>().add(LogActivity(activity));
     showAppSnackBar(
       context,
-      l10n.surah_logged.replaceAll('{name}', widget.surah.englishName),
+      l10n.surah_logged.replaceAll('{name}', _heading(l10n)),
       type: SnackType.success,
       duration: const Duration(seconds: 2),
     );
   }
 
   void _toggleSave(Ayah ayah, bool isSaved) {
-    final verseId = '${widget.surah.number}:${ayah.numberInSurah}';
+    final verseId = '${_surahNo(ayah)}:${ayah.numberInSurah}';
     context.read<PulseBloc>().add(
       ToggleSaveVerse(
         SavedVerse(
           id: verseId,
-          surahNumber: widget.surah.number,
+          surahNumber: _surahNo(ayah),
           ayahNumber: ayah.numberInSurah,
           text: ayah.text,
           translation: ayah.translation,
-          surahName: widget.surah.englishName,
+          surahName: _surahName(ayah),
           timestamp: DateTime.now(),
         ),
       ),
     );
-    QuranLastRead.save(widget.surah.number, ayah.numberInSurah);
+    QuranLastRead.save(_surahNo(ayah), ayah.numberInSurah);
     showAppSnackBar(
       context,
       isSaved ? context.l10n.verse_removed : context.l10n.verse_saved,
@@ -216,7 +264,7 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
     final l10n = context.l10n;
     final heading = l10n.share_ayah_heading
         .replaceAll('{ayah}', '${ayah.numberInSurah}')
-        .replaceAll('{surah}', widget.surah.englishName);
+        .replaceAll('{surah}', _surahName(ayah));
     final buffer = StringBuffer('📖 $heading\n\n${ayah.text}\n');
     if ((ayah.translation ?? '').isNotEmpty) {
       buffer.write('\n${ayah.translation}\n');
@@ -225,7 +273,9 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
     Share.share(buffer.toString());
   }
 
-  String get _surahMediaId => 'surah_${widget.surah.number}';
+  /// Media id of whole-surah/para playback (`surah_<n>` / `juz_<n>`).
+  String get _surahMediaId =>
+      _isJuz ? 'juz_${widget.juz}' : 'surah_${widget.surah!.number}';
 
   /// Whole-surah playback for the current mode. Mushaf: Arabic only.
   /// Translation: each ayah followed by its recorded translation, when one
@@ -277,7 +327,7 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
     final list = _surahPlaylist(ayahs, mushaf);
     audio.playList(
       list.urls,
-      title: widget.surah.englishName,
+      title: _heading(context.l10n),
       artist: 'Mishary Rashid Alafasy',
       mediaId: list.mediaId,
     );
@@ -288,12 +338,26 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
     final urls =
         ayahs.skip(index).map((a) => a.audio).whereType<String>().toList();
     if (urls.isEmpty) return;
-    QuranLastRead.save(widget.surah.number, ayahs[index].numberInSurah);
+    QuranLastRead.save(_surahNo(ayahs[index]), ayahs[index].numberInSurah);
     sl<AudioService>().playList(
       urls,
-      title: widget.surah.englishName,
+      title: _heading(context.l10n),
       artist: 'Mishary Rashid Alafasy',
       mediaId: index == 0 ? _surahMediaId : '${_surahMediaId}_from_$index',
+    );
+  }
+
+  void _openHifz(List<Ayah> ayahs, [int index = 0]) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder:
+            (_) => HifzPage(
+              ayahs: ayahs,
+              title: _heading(context.l10n),
+              mediaBase: _surahMediaId,
+              initialIndex: index,
+            ),
+      ),
     );
   }
 
@@ -306,7 +370,7 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
   void _showAyahSheet(List<Ayah> ayahs, int index) {
     final ayah = ayahs[index];
     final l10n = context.l10n;
-    final verseId = '${widget.surah.number}:${ayah.numberInSurah}';
+    final verseId = '${_surahNo(ayah)}:${ayah.numberInSurah}';
     final lang = _translationLang;
     showModalBottomSheet<void>(
       context: context,
@@ -330,7 +394,7 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      '${widget.surah.englishName} · ${l10n.ayah} ${ayah.numberInSurah}',
+                      '${_surahName(ayah)} · ${l10n.ayah} ${ayah.numberInSurah}',
                       textAlign: TextAlign.center,
                       style: Theme.of(sheetContext).textTheme.titleMedium,
                     ),
@@ -398,6 +462,15 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
                           icon: const Icon(Icons.share_outlined),
                           label: Text(l10n.share),
                         ),
+                        OutlinedButton.icon(
+                          style: dialogActionStyle(),
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            _openHifz(ayahs, index);
+                          },
+                          icon: const Icon(Icons.school_outlined),
+                          label: Text(l10n.hifz_from_here),
+                        ),
                       ],
                     ),
                   ],
@@ -422,7 +495,7 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            widget.surah.englishName,
+            _heading(l10n),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.titleMedium,
@@ -430,7 +503,7 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
           // Room for the Arabic diacritics so they don't touch the line above.
           SizedBox(height: 4.h),
           ArabicText(
-            widget.surah.name,
+            _arabicHeading,
             fontSize: 13.sp,
             height: 1.6,
             color: AppColors.secondaryGold,
@@ -452,6 +525,18 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
               onPressed: _markAsRead,
               tooltip:
                   logged ? l10n.surah_already_logged_today : l10n.mark_as_read,
+            );
+          },
+        ),
+        FutureBuilder<List<Ayah>>(
+          future: _ayahsFuture,
+          builder: (context, snapshot) {
+            final ayahs = snapshot.data;
+            if (ayahs == null || ayahs.isEmpty) return const SizedBox.shrink();
+            return IconButton(
+              icon: const Icon(Icons.school_outlined),
+              tooltip: l10n.hifz_mode,
+              onPressed: () => _openHifz(ayahs),
             );
           },
         ),
@@ -500,14 +585,16 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
           }
 
           final ayahs = snapshot.data!;
-          final showBismillah = arabic_utils.ArabicText.surahHasBismillahPrefix(
-            widget.surah.number,
-          );
-          final header = _SurahHeader(
-            surah: widget.surah,
-            showBismillah: showBismillah,
-            textTheme: textTheme,
-          );
+          final surah = widget.surah;
+          final Widget header =
+              surah == null
+                  ? _JuzHeader(juz: widget.juz!, ayahs: ayahs)
+                  : _SurahHeader(
+                    surah: surah,
+                    showBismillah: arabic_utils
+                        .ArabicText.surahHasBismillahPrefix(surah.number),
+                    textTheme: textTheme,
+                  );
           return Column(
             children: [
               Padding(
@@ -541,7 +628,8 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
                               (p, c) => p.quranFontSize != c.quranFontSize,
                           builder:
                               (context, settings) => MushafView(
-                                surahNumber: widget.surah.number,
+                                mediaBase: _surahMediaId,
+                                showSurahStarts: _isJuz,
                                 ayahs: ayahs,
                                 header: header,
                                 fontSize: settings.quranFontSize.sp,
@@ -582,10 +670,29 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
       itemBuilder: (context, index) {
         if (index == 0) return header;
         final ayah = ayahs[index - headerCount];
+        // Keyed by the global ayah number: unique even in a para, where
+        // several surahs each have an ayah 1.
         return Padding(
-          key: _keyFor(ayah.numberInSurah),
+          key: _keyFor(ayah.number),
           padding: EdgeInsetsDirectional.only(bottom: AppSpacing.vLg),
-          child: _buildAyah(context, ayah),
+          child:
+              _isJuz && ayah.numberInSurah == 1
+                  ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      BlocBuilder<SettingsBloc, SettingsState>(
+                        buildWhen: (p, c) => p.quranFontSize != c.quranFontSize,
+                        builder:
+                            (context, settings) => SurahStartBanner(
+                              ayah: ayah,
+                              fontSize: settings.quranFontSize.sp,
+                            ),
+                      ),
+                      SizedBox(height: AppSpacing.vSm),
+                      _buildAyah(context, ayah),
+                    ],
+                  )
+                  : _buildAyah(context, ayah),
         );
       },
     );
@@ -594,9 +701,9 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
   Widget _buildAyah(BuildContext context, Ayah ayah) {
     final l10n = context.l10n;
     final audioService = sl<AudioService>();
-    final ayahMediaId = 'ayah_${widget.surah.number}_${ayah.numberInSurah}';
-    final transMediaId = 'trans_${widget.surah.number}_${ayah.numberInSurah}';
-    final verseId = '${widget.surah.number}:${ayah.numberInSurah}';
+    final ayahMediaId = 'ayah_${_surahNo(ayah)}_${ayah.numberInSurah}';
+    final transMediaId = 'trans_${_surahNo(ayah)}_${ayah.numberInSurah}';
+    final verseId = '${_surahNo(ayah)}:${ayah.numberInSurah}';
     final highlighted = widget.initialAyah == ayah.numberInSurah;
     final lang = _translationLang;
 
@@ -660,13 +767,13 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
                                 ? null
                                 : () {
                                   QuranLastRead.save(
-                                    widget.surah.number,
+                                    _surahNo(ayah),
                                     ayah.numberInSurah,
                                   );
                                   audioService.playUrl(
                                     ayah.audio!,
                                     title:
-                                        '${widget.surah.englishName} : ${l10n.ayah} ${ayah.numberInSurah}',
+                                        '${_surahName(ayah)} : ${l10n.ayah} ${ayah.numberInSurah}',
                                     mediaId: ayahMediaId,
                                   );
                                 },
@@ -739,6 +846,7 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
               ),
             ],
           ),
+          ..._topMarks(context, ayah),
           SizedBox(height: AppSpacing.vMd),
           BlocBuilder<SettingsBloc, SettingsState>(
             buildWhen: (p, c) => p.quranFontSize != c.quranFontSize,
@@ -753,7 +861,132 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
             SizedBox(height: AppSpacing.vMd),
             TranslationText(ayah.translation!, isLtr: isLtrLanguage(lang)),
           ],
+          if (QuranMarks.of(ayah.number).rukuEnd) _rukuEnd(context),
         ],
+      ),
+    );
+  }
+
+  /// Chips above an ayah: para start, para quarter and sajda.
+  List<Widget> _topMarks(BuildContext context, Ayah ayah) {
+    final l10n = context.l10n;
+    final marks = QuranMarks.of(ayah.number);
+    final juz = marks.juzStart;
+    final chips = <Widget>[
+      // In para mode the header already says which para this is.
+      if (juz != null && !_isJuz)
+        _markChip(Icons.bookmark_outline, l10n.juzN(juz)),
+      if (marks.quarter != null)
+        _markChip(Icons.pie_chart_outline_rounded, switch (marks.quarter!) {
+          JuzQuarter.quarter => l10n.mark_quarter,
+          JuzQuarter.half => l10n.mark_half,
+          JuzQuarter.threeQuarters => l10n.mark_three_quarters,
+        }),
+      if (marks.sajda) _markChip(null, '۩  ${l10n.mark_sajda}'),
+    ];
+    if (chips.isEmpty) return const [];
+    return [
+      SizedBox(height: AppSpacing.vSm),
+      Wrap(spacing: 6.w, runSpacing: 4.h, children: chips),
+    ];
+  }
+
+  Widget _markChip(IconData? icon, String label) {
+    final gold = AppColors.secondaryGold;
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: gold.withValues(alpha: 0.6)),
+        color: gold.withValues(alpha: 0.08),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 14.sp, color: gold),
+            SizedBox(width: 4.w),
+          ],
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: gold,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// "ع End of ruku" line under the last ayah of a ruku.
+  Widget _rukuEnd(BuildContext context) {
+    final gold = AppColors.secondaryGold;
+    return Padding(
+      padding: EdgeInsetsDirectional.only(top: AppSpacing.vSm),
+      child: Row(
+        children: [
+          Expanded(child: Divider(color: gold.withValues(alpha: 0.35))),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8.w),
+            child: Text(
+              'ع  ${context.l10n.mark_ruku_end}',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: gold,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Expanded(child: Divider(color: gold.withValues(alpha: 0.35))),
+        ],
+      ),
+    );
+  }
+}
+
+/// Top card of a para: its number, Arabic name, range and ayah count.
+class _JuzHeader extends StatelessWidget {
+  const _JuzHeader({required this.juz, required this.ayahs});
+
+  final int juz;
+  final List<Ayah> ayahs;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    String ref(Ayah a) => '${a.surahEnglishName ?? ''} ${a.numberInSurah}';
+    return Padding(
+      padding: EdgeInsetsDirectional.only(bottom: AppSpacing.vLg),
+      child: AppCard(
+        blur: true,
+        border: Border.all(color: AppColors.brass, width: 1.2),
+        child: Column(
+          children: [
+            ArabicText(
+              QuranMarks.juzNames[juz - 1],
+              textAlign: TextAlign.center,
+              fontSize: 26.sp,
+              color: AppColors.secondaryGold,
+            ),
+            Text(
+              l10n.juzN(juz),
+              textAlign: TextAlign.center,
+              style: textTheme.titleMedium,
+            ),
+            if (ayahs.isNotEmpty) ...[
+              SizedBox(height: AppSpacing.vXs),
+              Text(
+                '${l10n.paraRange(ref(ayahs.first), ref(ayahs.last))} • '
+                '${l10n.ayahsCount(ayahs.length)}',
+                textAlign: TextAlign.center,
+                style: textTheme.bodySmall?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

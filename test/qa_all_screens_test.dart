@@ -62,13 +62,16 @@ import 'package:barakah_time/presentation/pages/ramadan_page.dart';
 import 'package:barakah_time/presentation/pages/saved_verses_page.dart';
 import 'package:barakah_time/presentation/pages/settings_page.dart';
 import 'package:barakah_time/presentation/pages/surah_detail_page.dart';
+import 'package:barakah_time/core/utils/quran_marks.dart';
 import 'package:barakah_time/presentation/pages/recitation_card.dart';
 import 'package:barakah_time/presentation/pages/challenges_card.dart';
+import 'package:barakah_time/presentation/pages/hifz_page.dart';
 import 'package:barakah_time/presentation/pages/tasbeeh_page.dart';
 import 'package:barakah_time/presentation/pages/tools_grid_page.dart';
 import 'package:barakah_time/presentation/pages/zakat_calculator_page.dart';
 import 'package:barakah_time/presentation/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -223,6 +226,38 @@ class _FakeQuranRepository extends QuranRepository {
         hizbQuarter: 1,
       ),
   ];
+
+  /// Para 30 sample: two surahs, with a para quarter, a sajda and a ruku end.
+  @override
+  Future<List<Ayah>> getJuz(
+    int juz, {
+    String translationEdition = QuranRepository.defaultTranslationEdition,
+    bool forceRefresh = false,
+  }) async {
+    Ayah a(int surah, int inSurah, String name) => Ayah(
+      number: QuranMarks.globalAyah(surah, inSurah),
+      text:
+          'إِذَا ٱلسَّمَآءُ ٱنشَقَّتْ وَأَذِنَتْ لِرَبِّهَا وَحُقَّتْ وَإِذَا ٱلْأَرْضُ مُدَّتْ',
+      translation: 'When the sky has split open and has listened to its Lord.',
+      numberInSurah: inSurah,
+      juz: 30,
+      manzil: 7,
+      page: surah == 84 && inSurah <= 20 ? 589 : 590,
+      ruku: 1,
+      hizbQuarter: 236,
+      surahNumber: surah,
+      surahName: name,
+      surahEnglishName: 'Surah $surah',
+    );
+    return [
+      a(84, 1, 'سُورَةُ الانشِقَاقِ'),
+      a(84, 20, 'سُورَةُ الانشِقَاقِ'),
+      a(84, 21, 'سُورَةُ الانشِقَاقِ'), // sajda
+      a(84, 25, 'سُورَةُ الانشِقَاقِ'), // ruku end (end of surah)
+      a(85, 1, 'سُورَةُ البُرُوجِ'),
+      a(85, 2, 'سُورَةُ البُرُوجِ'),
+    ];
+  }
 }
 
 class _FakeAudio implements AudioService {
@@ -240,6 +275,12 @@ class _FakeAudio implements AudioService {
   Stream<int?> get currentIndexStream => const Stream.empty();
   @override
   int? get currentIndex => null;
+  @override
+  Stream<int> get repeatPassStream => const Stream.empty();
+  @override
+  int get repeatPass => 1;
+  @override
+  int get repeatTotal => 1;
   @override
   String? get currentMediaId => null;
   @override
@@ -684,6 +725,126 @@ final _screens = <_Screen>[
       expect(find.text(l10n.perfectDaysWeek(1)), findsOneWidget);
     },
   ),
+  _Screen(
+    'Quran(paras)',
+    () => const QuranPage(),
+    interact: (tester, ctx, l10n) async {
+      ctx.step = 'paras tab';
+      await _tap(tester, find.text(l10n.quran_paras));
+      expect(find.text(l10n.juzN(1)), findsOneWidget);
+      await _scrollAll(tester, ctx, 'paras list');
+    },
+  ),
+  _Screen(
+    'Para reader(mushaf)',
+    () => const SurahDetailPage.juz(juz: 30),
+    interact: (tester, ctx, l10n) async {
+      ctx.step = 'mushaf';
+      await _tap(tester, find.text(l10n.mushaf));
+      await _scrollAll(tester, ctx, 'para mushaf');
+    },
+  ),
+  _Screen(
+    'Para reader(translation)',
+    () => const SurahDetailPage.juz(juz: 30),
+    interact: (tester, ctx, l10n) async {
+      ctx.step = 'translation';
+      await _tap(tester, find.text(l10n.translation).first);
+      await tester.scrollUntilVisible(
+        find.textContaining(l10n.mark_sajda),
+        150,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.textContaining(l10n.mark_sajda), findsWidgets);
+      await _scrollAll(tester, ctx, 'para translation');
+    },
+  ),
+  _Screen(
+    'Hifz(memorize)',
+    () => const SurahDetailPage.juz(juz: 30),
+    interact: (tester, ctx, l10n) async {
+      ctx.step = 'open hifz';
+      await _tap(tester, find.byTooltip(l10n.hifz_mode));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.hifz_memorize_hint), findsOneWidget);
+      ctx.step = 'mode names not cut off';
+      for (final name in [
+        l10n.hifz_memorize,
+        l10n.hifz_test,
+        l10n.hifz_listen,
+      ]) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.descendant(
+              of: find.byType(SegmentedButton<HifzMode>),
+              matching: find.text(name),
+            ),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse, reason: name);
+      }
+      await _tap(tester, find.text('∞'));
+      await _scrollAll(tester, ctx, 'memorize');
+    },
+  ),
+  _Screen(
+    'Hifz(self-test)',
+    () => const SurahDetailPage.juz(juz: 30),
+    interact: (tester, ctx, l10n) async {
+      await _tap(tester, find.byTooltip(l10n.hifz_mode));
+      await tester.pumpAndSettle();
+      ctx.step = 'self-test';
+      await _tap(tester, find.text(l10n.hifz_test));
+      await _tap(tester, find.text(l10n.hifz_start));
+      await _tap(tester, find.text(l10n.hifz_next_word));
+      await _scrollAll(tester, ctx, 'cue');
+      await _tap(tester, find.text(l10n.hifz_reveal));
+      await _scrollAll(tester, ctx, 'revealed');
+      ctx.step = 'grade';
+      await _tap(tester, find.text(l10n.hifz_mistake));
+      for (var i = 0; i < 4; i++) {
+        await _tap(tester, find.text(l10n.hifz_reveal));
+        await _tap(tester, find.text(l10n.hifz_correct));
+      }
+      expect(find.text(l10n.hifzResult(4, 1)), findsOneWidget);
+      expect(find.text(l10n.hifz_weak), findsOneWidget);
+      await _scrollAll(tester, ctx, 'result');
+    },
+  ),
+  _Screen(
+    'Hifz(listener)',
+    () => const SurahDetailPage.juz(juz: 30),
+    interact: (tester, ctx, l10n) async {
+      await _tap(tester, find.byTooltip(l10n.hifz_mode));
+      await tester.pumpAndSettle();
+      ctx.step = 'listener';
+      await _tap(tester, find.text(l10n.hifz_listen));
+      final list =
+          find
+              .descendant(
+                of: find.byType(HifzPage),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+      for (final key in ['hifz_word_1_2', 'hifz_word_0_0']) {
+        final word = find.byKey(ValueKey(key));
+        await tester.scrollUntilVisible(
+          word,
+          key.endsWith('0_0') ? -150 : 150,
+          scrollable: list,
+        );
+        await _tap(tester, word);
+      }
+      expect(find.text(l10n.hifzMistakes(2)), findsOneWidget);
+      await _scrollAll(tester, ctx, 'marked');
+      ctx.step = 'report';
+      await _tap(tester, find.text(l10n.hifz_finish));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.hifz_report), findsOneWidget);
+      await _scrollAll(tester, ctx, 'report');
+    },
+  ),
   _Screen('SavedVerses', () => const SavedVersesPage()),
   _Screen('ActivityHistory', () => const ActivityHistoryPage()),
   _Screen('Quran', () => const QuranPage()),
@@ -705,9 +866,10 @@ final _screens = <_Screen>[
       await tester.ensureVisible(page.first);
       await tester.pumpAndSettle();
       // Page cards can be taller than the screen: tap the first words
-      // (top right, the text is right-to-left).
+      // (top right, the text is right-to-left), past the gold "الجزء ١"
+      // label that opens the para.
       await tester.tapAt(
-        tester.getTopRight(page.first) + const Offset(-24, 24),
+        tester.getTopRight(page.first) + const Offset(-130, 24),
       );
       await tester.pumpAndSettle();
       expect(find.text(l10n.play_from_here), findsOneWidget);

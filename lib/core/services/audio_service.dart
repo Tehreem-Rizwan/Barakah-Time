@@ -82,6 +82,12 @@ class AudioService {
   /// (e.g. a TTS completion from a previous item) are ignored.
   int _session = 0;
 
+  /// Repetitions of the current playlist (see [playList]); 0 = forever.
+  int _repeatTotal = 1;
+  int _repeatPass = 1;
+  final StreamController<int> _repeatController =
+      StreamController<int>.broadcast();
+
   AudioService({AudioCache? cache, bool saveForOffline = true})
     : _cache =
           saveForOffline && AudioCache.supported
@@ -176,6 +182,12 @@ class AudioService {
   Stream<int?> get currentIndexStream => _player.currentIndexStream;
   int? get currentIndex => _player.currentIndex;
 
+  /// Which repetition of the playlist is playing (1-based), and how many
+  /// were asked for (0 = forever). See [playList]'s `repeat`.
+  int get repeatPass => _repeatPass;
+  int get repeatTotal => _repeatTotal;
+  Stream<int> get repeatPassStream => _repeatController.stream;
+
   /// Kept for backwards compatibility: emits whether *anything* is playing.
   Stream<bool> get isPlayingStream =>
       statusStream.map((s) => s.isPlaying).distinct();
@@ -202,17 +214,21 @@ class AudioService {
   }
 
   /// Plays a list of URLs back to back. Same toggle behaviour as [playUrl].
+  /// [repeat] plays the whole list that many times (0 = until stopped),
+  /// e.g. for memorising.
   Future<void> playList(
     List<String> urls, {
     String? title,
     String? artist,
     String? mediaId,
+    int repeat = 1,
   }) {
     return _playSources(
       urls,
       title: title ?? 'Surah Recitation',
       artist: artist ?? 'Mishary Rashid Alafasy',
       mediaId: mediaId ?? urls.join('|'),
+      repeat: repeat,
     );
   }
 
@@ -221,6 +237,7 @@ class AudioService {
     required String title,
     required String artist,
     required String mediaId,
+    int repeat = 1,
   }) async {
     if (urls.isEmpty) return;
 
@@ -238,6 +255,8 @@ class AudioService {
 
     final session = ++_session;
     await _stopTts();
+    _repeatTotal = repeat < 0 ? 1 : repeat;
+    _setRepeatPass(1);
     _setStatus(
       AudioStatus(
         mediaId: mediaId,
@@ -292,6 +311,22 @@ class AudioService {
     if (_status.isTts || _status.mediaId == null) return;
 
     if (state.processingState == ProcessingState.completed) {
+      // More repetitions to go: start the list again. Done here rather
+      // than with a loop mode so it works the same on every platform.
+      if (_repeatTotal == 0 || _repeatPass < _repeatTotal) {
+        final session = _session;
+        _setRepeatPass(_repeatPass + 1);
+        unawaited(() async {
+          try {
+            await _player.seek(Duration.zero, index: 0);
+            if (session != _session) return;
+            unawaited(_player.play());
+          } catch (_) {
+            if (session == _session) unawaited(stop());
+          }
+        }());
+        return;
+      }
       // Finished: reset everything so icons go back to "play" and the
       // control bar hides.
       unawaited(stop());
@@ -371,6 +406,8 @@ class AudioService {
     }
 
     ++_session;
+    _repeatTotal = 1;
+    _setRepeatPass(1);
     await _player.stop();
     await _stopTts();
 
@@ -585,6 +622,8 @@ class AudioService {
 
   Future<void> stop() async {
     ++_session;
+    _repeatTotal = 1;
+    _setRepeatPass(1);
     _setStatus(AudioStatus.idle);
     await _stopTts();
     try {
@@ -595,6 +634,12 @@ class AudioService {
   Future<void> seek(Duration position) async {
     if (_status.isTts) return;
     await _player.seek(position);
+  }
+
+  void _setRepeatPass(int pass) {
+    if (pass == _repeatPass) return;
+    _repeatPass = pass;
+    _repeatController.add(pass);
   }
 
   void _setStatus(AudioStatus status) {
@@ -608,6 +653,7 @@ class AudioService {
     _tts.stop();
     _statusController.close();
     _errorController.close();
+    _repeatController.close();
   }
 }
 

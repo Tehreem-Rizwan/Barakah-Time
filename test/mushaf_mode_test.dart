@@ -58,25 +58,32 @@ void main() {
     const playing = AudioStatus(mediaId: 'surah_2', isPlaying: true);
 
     test('whole-surah playback maps the player index directly', () {
-      expect(playingAyahIndex(playing, 4, 2), 4);
+      expect(playingAyahIndex(playing, 4, 'surah_2'), 4);
     });
 
     test('"play from here" adds the starting ayah', () {
       const from = AudioStatus(mediaId: 'surah_2_from_10', isPlaying: true);
-      expect(playingAyahIndex(from, 3, 2), 13);
+      expect(playingAyahIndex(from, 3, 'surah_2'), 13);
     });
 
     test('ignores other surahs, translation playback and idle', () {
-      expect(playingAyahIndex(playing, 1, 3), isNull);
+      expect(playingAyahIndex(playing, 1, 'surah_3'), isNull);
       const tr = AudioStatus(mediaId: 'surah_2_tr', isPlaying: true);
-      expect(playingAyahIndex(tr, 1, 2), isNull);
-      expect(playingAyahIndex(AudioStatus.idle, 1, 2), isNull);
-      expect(playingAyahIndex(playing, null, 2), isNull);
+      expect(playingAyahIndex(tr, 1, 'surah_2'), isNull);
+      expect(playingAyahIndex(AudioStatus.idle, 1, 'surah_2'), isNull);
+      expect(playingAyahIndex(playing, null, 'surah_2'), isNull);
+    });
+
+    test('para playback uses its own media id', () {
+      const juz = AudioStatus(mediaId: 'juz_30_from_5', isPlaying: true);
+      expect(playingAyahIndex(juz, 2, 'juz_30'), 7);
+      expect(playingAyahIndex(juz, 2, 'juz_3'), isNull);
+      expect(playingAyahIndex(juz, 2, 'surah_30'), isNull);
     });
 
     test('a paused recitation stays highlighted', () {
       const paused = AudioStatus(mediaId: 'surah_2', isPaused: true);
-      expect(playingAyahIndex(paused, 2, 2), 2);
+      expect(playingAyahIndex(paused, 2, 'surah_2'), 2);
     });
   });
 

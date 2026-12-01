@@ -53,9 +53,7 @@ void main() async {
   // Portrait only (also locked in AndroidManifest / Info.plist so the
   // screen never rotates, even before Flutter starts).
   unawaited(
-    SystemChrome.setPreferredOrientations(const [
-      DeviceOrientation.portraitUp,
-    ]),
+    SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]),
   );
 
   await Hive.initFlutter();

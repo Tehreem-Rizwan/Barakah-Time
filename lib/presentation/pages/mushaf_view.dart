@@ -4,6 +4,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../core/localization/app_localizations.dart';
 import '../../core/services/audio_service.dart';
+import '../../core/utils/arabic_text.dart' as arabic_utils;
+import '../../core/utils/quran_marks.dart';
 import '../../domain/entities/ayah.dart';
 import '../../injection_container.dart';
 import '../widgets/widgets.dart';
@@ -60,15 +62,14 @@ List<MushafPage> groupAyahsByPage(List<Ayah> ayahs) {
   return pages;
 }
 
-/// Index of the ayah being recited for this surah, or null.
+/// Index of the ayah being recited, or null.
 ///
-/// Mushaf playback uses media ids `surah_<n>` (whole surah) or
-/// `surah_<n>_from_<i>` (from ayah index i); the player's current index is
-/// relative to where playback started.
-int? playingAyahIndex(AudioStatus status, int? playerIndex, int surah) {
+/// Mushaf playback uses media id [base] (`surah_<n>` / `juz_<n>`, the whole
+/// surah or para) or `<base>_from_<i>` (from ayah index i); the player's
+/// current index is relative to where playback started.
+int? playingAyahIndex(AudioStatus status, int? playerIndex, String base) {
   final id = status.mediaId;
   if (id == null || playerIndex == null || !status.isActive) return null;
-  final base = 'surah_$surah';
   if (id == base) return playerIndex;
   final prefix = '${base}_from_';
   if (id.startsWith(prefix)) {
@@ -82,17 +83,22 @@ int? playingAyahIndex(AudioStatus status, int? playerIndex, int surah) {
 class MushafView extends StatefulWidget {
   const MushafView({
     super.key,
-    required this.surahNumber,
+    required this.mediaBase,
     required this.ayahs,
     required this.header,
     required this.fontSize,
     required this.onAyahTap,
     this.initialAyah,
     this.scrollController,
+    this.showSurahStarts = false,
   });
 
-  final int surahNumber;
+  /// Media id of whole-surah/para playback (see [playingAyahIndex]).
+  final String mediaBase;
   final List<Ayah> ayahs;
+
+  /// Para view: show each surah's name (and bismillah) where it starts.
+  final bool showSurahStarts;
 
   /// Shown above the first page (surah name, bismillah).
   final Widget header;
@@ -126,14 +132,15 @@ class _MushafViewState extends State<MushafView> {
     }
   }
 
-  GlobalKey _keyFor(int page) => _pageKeys.putIfAbsent(page, GlobalKey.new);
+  /// Keyed by position in [_pages] (always unique), not the page number.
+  GlobalKey _keyFor(int index) => _pageKeys.putIfAbsent(index, GlobalKey.new);
 
   int _pageIndexOf(int ayahIndex) =>
       _pages.indexWhere((p) => p.contains(ayahIndex));
 
   void _ensurePageVisible(int pageIndex, [int attempt = 0]) {
     if (!mounted || pageIndex < 0 || attempt > 6) return;
-    final ctx = _pageKeys[_pages[pageIndex].page]?.currentContext;
+    final ctx = _pageKeys[pageIndex]?.currentContext;
     if (ctx != null) {
       Scrollable.ensureVisible(
         ctx,
@@ -192,7 +199,7 @@ class _MushafViewState extends State<MushafView> {
               final playing = playingAyahIndex(
                 status.data ?? AudioStatus.idle,
                 index.data,
-                widget.surahNumber,
+                widget.mediaBase,
               );
               _follow(playing);
               return _buildList(context, playing);
@@ -230,7 +237,7 @@ class _MushafViewState extends State<MushafView> {
         }
         final page = _pages[i - 1];
         return Padding(
-          key: _keyFor(page.page),
+          key: _keyFor(i - 1),
           padding: EdgeInsetsDirectional.only(bottom: AppSpacing.vMd),
           child: _MushafPageCard(
             page: page,
@@ -242,6 +249,7 @@ class _MushafViewState extends State<MushafView> {
                     : null,
             isPlaying: playing != null,
             onAyahTap: widget.onAyahTap,
+            showSurahStarts: widget.showSurahStarts,
           ),
         );
       },
@@ -257,6 +265,7 @@ class _MushafPageCard extends StatefulWidget {
     required this.markedIndex,
     required this.isPlaying,
     required this.onAyahTap,
+    this.showSurahStarts = false,
   });
 
   final MushafPage page;
@@ -267,6 +276,7 @@ class _MushafPageCard extends StatefulWidget {
   final int? markedIndex;
   final bool isPlaying;
   final ValueChanged<int> onAyahTap;
+  final bool showSurahStarts;
 
   @override
   State<_MushafPageCard> createState() => _MushafPageCardState();
@@ -320,11 +330,81 @@ class _MushafPageCardState extends State<_MushafPageCard> {
     final highlight = AppColors.secondaryGold.withValues(
       alpha: widget.isPlaying ? 0.18 : 0.10,
     );
-    final spans = <InlineSpan>[];
+    final gold = AppColors.secondaryGold;
+    final textStyle = AppFonts.quran(
+      quranFontOf(context),
+      TextStyle(
+        fontSize: widget.fontSize,
+        height: 2.2,
+        color: AppColors.textMain,
+      ),
+    );
+
+    // Small gold label in the text, e.g. الربع or الجزء ٣.
+    InlineSpan label(String text) => WidgetSpan(
+      alignment: PlaceholderAlignment.middle,
+      child: Container(
+        margin: EdgeInsets.symmetric(horizontal: 4.w),
+        padding: EdgeInsets.symmetric(horizontal: 6.w),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6.r),
+          border: Border.all(color: gold.withValues(alpha: 0.7)),
+        ),
+        child: Text(
+          text,
+          textDirection: TextDirection.rtl,
+          style: AppFonts.quran(
+            quranFontOf(context),
+            TextStyle(
+              fontSize: widget.fontSize * 0.5,
+              height: 1.6,
+              color: gold,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // Paragraphs of the page; a new one starts where a surah starts.
+    final blocks = <Widget>[];
+    var spans = <InlineSpan>[];
+    void flush() {
+      if (spans.isEmpty) return;
+      blocks.add(
+        Text.rich(
+          TextSpan(children: spans),
+          textDirection: TextDirection.rtl,
+          textAlign: TextAlign.justify,
+          locale: const Locale('ar'),
+          style: textStyle,
+        ),
+      );
+      spans = <InlineSpan>[];
+    }
+
     for (var i = page.start; i < page.end; i++) {
       final ayah = widget.ayahs[i];
       final recognizer = _recognizers[i - page.start];
       final marked = widget.markedIndex == i;
+      final marks = QuranMarks.of(ayah.number);
+      if (widget.showSurahStarts && ayah.numberInSurah == 1) {
+        flush();
+        blocks.add(SurahStartBanner(ayah: ayah, fontSize: widget.fontSize));
+      }
+      final quarter = marks.quarter;
+      // In a para the header already names it; in a surah, show it even
+      // when the para starts at ayah 1 (e.g. Al-Mulk).
+      if (marks.juzStart != null && (!widget.showSurahStarts || i > 0)) {
+        spans.add(label('الجزء ${arabicDigits(marks.juzStart!)}'));
+      } else if (quarter != null) {
+        spans.add(
+          label(switch (quarter) {
+            JuzQuarter.quarter => 'الربع',
+            JuzQuarter.half => 'النصف',
+            JuzQuarter.threeQuarters => 'الثلاثة',
+          }),
+        );
+      }
       spans
         ..add(
           TextSpan(
@@ -338,13 +418,25 @@ class _MushafPageCardState extends State<_MushafPageCard> {
             text: ayahMarker(ayah.numberInSurah),
             recognizer: recognizer,
             style: TextStyle(
-              color: AppColors.secondaryGold,
+              color: gold,
               backgroundColor: marked ? highlight : null,
             ),
           ),
         );
+      if (marks.sajda) {
+        spans.add(TextSpan(text: ' ۩', style: TextStyle(color: gold)));
+      }
+      if (marks.rukuEnd) {
+        spans.add(
+          TextSpan(
+            text: ' ع',
+            style: TextStyle(color: gold, fontSize: widget.fontSize * 0.7),
+          ),
+        );
+      }
       if (i < page.end - 1) spans.add(const TextSpan(text: ' '));
     }
+    flush();
 
     return Container(
       padding: AppSpacing.only(start: 18, end: 18, top: 18, bottom: 10),
@@ -359,20 +451,7 @@ class _MushafPageCardState extends State<_MushafPageCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text.rich(
-            TextSpan(children: spans),
-            textDirection: TextDirection.rtl,
-            textAlign: TextAlign.justify,
-            locale: const Locale('ar'),
-            style: AppFonts.quran(
-              quranFontOf(context),
-              TextStyle(
-                fontSize: widget.fontSize,
-                height: 2.2,
-                color: AppColors.textMain,
-              ),
-            ),
-          ),
+          ...blocks,
           Divider(
             height: AppSpacing.vLg,
             color: AppColors.brass.withValues(alpha: 0.35),
@@ -384,6 +463,51 @@ class _MushafPageCardState extends State<_MushafPageCard> {
               context,
             ).textTheme.labelSmall?.copyWith(color: AppColors.textSecondary),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Surah name (and bismillah) where a surah starts inside a para.
+class SurahStartBanner extends StatelessWidget {
+  const SurahStartBanner({required this.ayah, required this.fontSize});
+
+  final Ayah ayah;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final surah = ayah.surahNumber;
+    final bismillah =
+        surah != null && arabic_utils.ArabicText.surahHasBismillahPrefix(surah);
+    return Padding(
+      padding: EdgeInsetsDirectional.symmetric(vertical: 8.h),
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(vertical: 4.h),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10.r),
+              border: Border.all(color: AppColors.brass, width: 1.2),
+              color: AppColors.secondaryGold.withValues(alpha: 0.06),
+            ),
+            child: ArabicText(
+              ayah.surahName ?? '',
+              textAlign: TextAlign.center,
+              fontSize: fontSize * 0.8,
+              height: 1.8,
+              color: AppColors.secondaryGold,
+            ),
+          ),
+          if (bismillah)
+            ArabicText(
+              'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+              textAlign: TextAlign.center,
+              fontSize: fontSize * 0.85,
+              height: 2,
+            ),
         ],
       ),
     );
