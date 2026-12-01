@@ -16,7 +16,8 @@ class AppLocalizations {
       'quran_translation_same_as_app': 'Same as app language',
       'quran_translation_audio_note':
           'Urdu, English, Farsi and Turkish translations are read aloud by a person.',
-      'audio_error_play': 'Could not play audio. New recitations need internet the first time; ones you have heard before play offline.',
+      'audio_error_play':
+          'Could not play audio. New recitations need internet the first time; ones you have heard before play offline.',
       'audio_error_speech': 'Speech playback failed',
       'name_too_long': 'Name must be 100 characters or fewer',
       'reminders_need_notifications':
@@ -598,8 +599,54 @@ class AppLocalizations {
       'method_singapore': 'Singapore, Malaysia & Indonesia',
       'method_moonsighting': 'Moonsighting Committee Worldwide',
       'unknown_city': 'Unknown location',
+      'quran_surahs': 'Surahs',
+      'quran_paras': 'Paras',
+      'mark_quarter': 'Rub‘ · ¼ para',
+      'mark_half': 'Nisf · ½ para',
+      'mark_three_quarters': 'Thalatha · ¾ para',
+      'mark_ruku_end': 'End of ruku',
+      'mark_sajda': 'Sajda (prostration)',
+      'para_range': '{from} – {to}',
+      'ayahs_count': '{n} ayahs',
+      'hifz_mode': 'Hifz mode',
+      'hifz_memorize': 'Memorize',
+      'hifz_test': 'Self-test',
+      'hifz_listen': 'Listener',
+      'hifz_memorize_hint':
+          'The reciter repeats the ayahs so you can recite along. Slow him down with the speed button in the player below.',
+      'hifz_test_hint':
+          'Recite each ayah from memory with only its first word as a cue, then show it and check yourself honestly.',
+      'hifz_listen_hint':
+          'For a second person: follow the text while the hafiz recites from memory, and tap every word they get wrong.',
+      'hifz_from': 'From',
+      'hifz_to': 'To',
+      'hifz_repeat': 'Repeat',
+      'hifz_start': 'Start',
+      'hifz_pass': 'Repetition {n} of {total}',
+      'hifz_pass_forever': 'Repetition {n}',
+      'hifz_next_word': 'One more word',
+      'hifz_reveal': 'Show ayah',
+      'hifz_correct': 'I recited it right',
+      'hifz_mistake': 'I made a mistake',
+      'hifz_progress': 'Ayah {n} of {total}',
+      'hifz_result': '{right} right · {wrong} with mistakes',
+      'hifz_retry_mistakes': 'Test the mistakes again',
+      'hifz_restart': 'Start again',
+      'hifz_weak': 'Weak ayahs',
+      'hifz_weak_desc':
+          '{n} ayahs here need more practice. Getting one right in a self-test takes it off the list.',
+      'hifz_test_weak': 'Test them',
+      'hifz_mistakes': 'Mistakes: {n}',
+      'hifz_correct_word': 'Correct word',
+      'hifz_finish': 'Finish',
+      'hifz_report': 'Report',
+      'hifz_no_mistakes': 'No mistakes, mā shā’ Allāh!',
+      'hifz_report_saved': 'These ayahs were added to Weak ayahs for practice.',
+      'hifz_clear': 'Clear',
+      'hifz_from_here': 'Hifz from here',
       'exact_alarm_prompt_title': 'Adhan exactly on time',
-      'exact_alarm_prompt_body': 'To play the adhan exactly when each prayer begins, allow "Alarms & reminders" for Barakah Time on the next screen.',
+      'exact_alarm_prompt_body':
+          'To play the adhan exactly when each prayer begins, allow "Alarms & reminders" for Barakah Time on the next screen.',
       'daily_challenges': 'Today\'s challenges',
       'challenges_hint': 'They complete themselves as you use the app',
       'challenge_prayers': 'Pray all five prayers',
@@ -642,7 +689,8 @@ class AppLocalizations {
       'feedback_no_email_app': 'No email app found. Write to us at {email}',
       'adhan_help': 'Adhan late or not coming?',
       'adhan_help_desc': 'Phone settings that can block reminders',
-      'adhan_help_body': 'Some phones (for example Vivo, Oppo, Xiaomi, Infinix and Samsung) stop apps in the background to save battery, which can delay or block the adhan.\n\n1. Open app settings below.\n2. Battery: choose "Unrestricted" or "No restrictions".\n3. If your phone has "Autostart" or "Background activity", turn it on for Barakah Time.\n4. Make sure notifications are allowed.\n\nAfter that, open Barakah Time once so it can set the reminders again.',
+      'adhan_help_body':
+          'Some phones (for example Vivo, Oppo, Xiaomi, Infinix and Samsung) stop apps in the background to save battery, which can delay or block the adhan.\n\n1. Open app settings below.\n2. Battery: choose "Unrestricted" or "No restrictions".\n3. If your phone has "Autostart" or "Background activity", turn it on for Barakah Time.\n4. Make sure notifications are allowed.\n\nAfter that, open Barakah Time once so it can set the reminders again.',
       'refresh_location': 'Update location',
       'location_updated': 'Location updated',
       'default_user_name': 'Barakah User',
@@ -755,7 +803,8 @@ class AppLocalizations {
       'quran_translation_same_as_app': 'نفس لغة التطبيق',
       'quran_translation_audio_note':
           'تُقرأ الترجمات الأردية والإنجليزية والفارسية والتركية بصوت قارئ بشري.',
-      'audio_error_play': 'تعذّر تشغيل الصوت. تحتاج التلاوات الجديدة إلى الإنترنت في المرة الأولى، أما ما استمعت إليه من قبل فيعمل دون اتصال.',
+      'audio_error_play':
+          'تعذّر تشغيل الصوت. تحتاج التلاوات الجديدة إلى الإنترنت في المرة الأولى، أما ما استمعت إليه من قبل فيعمل دون اتصال.',
       'audio_error_speech': 'تعذّر تشغيل القراءة الصوتية',
       'name_too_long': 'يجب ألا يتجاوز الاسم 100 حرف',
       'reminders_need_notifications': 'فعّل إشعارات الصلاة من الإعدادات أولًا.',
@@ -1323,8 +1372,54 @@ class AppLocalizations {
       'method_singapore': 'سنغافورة وماليزيا وإندونيسيا',
       'method_moonsighting': 'لجنة رؤية الهلال العالمية',
       'unknown_city': 'موقع غير معروف',
+      'quran_surahs': 'السور',
+      'quran_paras': 'الأجزاء',
+      'mark_quarter': 'الربع',
+      'mark_half': 'النصف',
+      'mark_three_quarters': 'الثلاثة',
+      'mark_ruku_end': 'نهاية الركوع',
+      'mark_sajda': 'سجدة تلاوة',
+      'para_range': '{from} – {to}',
+      'ayahs_count': '{n} آية',
+      'hifz_mode': 'وضع الحفظ',
+      'hifz_memorize': 'التكرار',
+      'hifz_test': 'اختبر نفسك',
+      'hifz_listen': 'السامع',
+      'hifz_memorize_hint':
+          'يكرر القارئ الآيات لتقرأ معه. خفّف السرعة من زر السرعة في المشغل بالأسفل.',
+      'hifz_test_hint':
+          'اقرأ كل آية من حفظك مع ظهور أول كلمة فقط، ثم اعرضها وقيّم نفسك بصدق.',
+      'hifz_listen_hint':
+          'للشخص الثاني: تابع النص أثناء تسميع الحافظ، والمس كل كلمة أخطأ فيها.',
+      'hifz_from': 'من',
+      'hifz_to': 'إلى',
+      'hifz_repeat': 'التكرار',
+      'hifz_start': 'ابدأ',
+      'hifz_pass': 'التكرار {n} من {total}',
+      'hifz_pass_forever': 'التكرار {n}',
+      'hifz_next_word': 'كلمة أخرى',
+      'hifz_reveal': 'اعرض الآية',
+      'hifz_correct': 'قرأتها صحيحة',
+      'hifz_mistake': 'أخطأت',
+      'hifz_progress': 'الآية {n} من {total}',
+      'hifz_result': '{right} صحيحة · {wrong} فيها أخطاء',
+      'hifz_retry_mistakes': 'اختبر الأخطاء مرة أخرى',
+      'hifz_restart': 'ابدأ من جديد',
+      'hifz_weak': 'آيات تحتاج مراجعة',
+      'hifz_weak_desc':
+          '{n} آيات هنا تحتاج مراجعة. إذا قرأتها صحيحة في الاختبار تُزال من القائمة.',
+      'hifz_test_weak': 'اختبرها',
+      'hifz_mistakes': 'الأخطاء: {n}',
+      'hifz_correct_word': 'الكلمة الصحيحة',
+      'hifz_finish': 'إنهاء',
+      'hifz_report': 'التقرير',
+      'hifz_no_mistakes': 'لا أخطاء، ما شاء الله!',
+      'hifz_report_saved': 'أُضيفت هذه الآيات إلى آيات المراجعة.',
+      'hifz_clear': 'مسح',
+      'hifz_from_here': 'الحفظ من هنا',
       'exact_alarm_prompt_title': 'الأذان في وقته تماماً',
-      'exact_alarm_prompt_body': 'لتشغيل الأذان عند دخول وقت كل صلاة تماماً، اسمح بـ«المنبهات والتذكيرات» لتطبيق Barakah Time في الشاشة التالية.',
+      'exact_alarm_prompt_body':
+          'لتشغيل الأذان عند دخول وقت كل صلاة تماماً، اسمح بـ«المنبهات والتذكيرات» لتطبيق Barakah Time في الشاشة التالية.',
       'daily_challenges': 'تحديات اليوم',
       'challenges_hint': 'تكتمل تلقائياً أثناء استخدامك للتطبيق',
       'challenge_prayers': 'صلِّ الصلوات الخمس',
@@ -1367,7 +1462,8 @@ class AppLocalizations {
       'feedback_no_email_app': 'لا يوجد تطبيق بريد. راسلنا على {email}',
       'adhan_help': 'الأذان متأخر أو لا يصل؟',
       'adhan_help_desc': 'إعدادات الهاتف التي قد تمنع التنبيهات',
-      'adhan_help_body': 'بعض الهواتف (مثل Vivo وOppo وXiaomi وInfinix وSamsung) توقف التطبيقات في الخلفية لتوفير البطارية، وقد يؤخر ذلك الأذان أو يمنعه.\n\n1. افتح إعدادات التطبيق من الزر أدناه.\n2. البطارية: اختر «غير مقيد» أو «بلا قيود».\n3. إذا كان في هاتفك خيار «التشغيل التلقائي» أو «النشاط في الخلفية» ففعّله لتطبيق Barakah Time.\n4. تأكد من السماح بالإشعارات.\n\nبعد ذلك افتح Barakah Time مرة واحدة ليعيد ضبط التنبيهات.',
+      'adhan_help_body':
+          'بعض الهواتف (مثل Vivo وOppo وXiaomi وInfinix وSamsung) توقف التطبيقات في الخلفية لتوفير البطارية، وقد يؤخر ذلك الأذان أو يمنعه.\n\n1. افتح إعدادات التطبيق من الزر أدناه.\n2. البطارية: اختر «غير مقيد» أو «بلا قيود».\n3. إذا كان في هاتفك خيار «التشغيل التلقائي» أو «النشاط في الخلفية» ففعّله لتطبيق Barakah Time.\n4. تأكد من السماح بالإشعارات.\n\nبعد ذلك افتح Barakah Time مرة واحدة ليعيد ضبط التنبيهات.',
       'refresh_location': 'تحديث الموقع',
       'location_updated': 'تم تحديث الموقع',
       'default_user_name': 'مستخدم بركة',
@@ -1478,7 +1574,8 @@ class AppLocalizations {
       'quran_translation_same_as_app': 'همان زبان برنامه',
       'quran_translation_audio_note':
           'ترجمه‌های اردو، انگلیسی، فارسی و ترکی با صدای یک قاری خوانده می‌شود.',
-      'audio_error_play': 'پخش صدا ممکن نشد. تلاوت‌های جدید بار اول به اینترنت نیاز دارند؛ آنچه قبلاً شنیده‌اید بدون اینترنت هم پخش می‌شود.',
+      'audio_error_play':
+          'پخش صدا ممکن نشد. تلاوت‌های جدید بار اول به اینترنت نیاز دارند؛ آنچه قبلاً شنیده‌اید بدون اینترنت هم پخش می‌شود.',
       'audio_error_speech': 'پخش گفتار ناموفق بود',
       'name_too_long': 'نام باید حداکثر ۱۰۰ نویسه باشد',
       'reminders_need_notifications':
@@ -2057,8 +2154,54 @@ class AppLocalizations {
       'method_singapore': 'سنگاپور، مالزی و اندونزی',
       'method_moonsighting': 'کمیتهٔ جهانی رؤیت هلال',
       'unknown_city': 'مکان نامشخص',
+      'quran_surahs': 'سوره‌ها',
+      'quran_paras': 'جزءها',
+      'mark_quarter': 'ربع جزء',
+      'mark_half': 'نصف جزء',
+      'mark_three_quarters': 'سه‌چهارم جزء',
+      'mark_ruku_end': 'پایان رکوع',
+      'mark_sajda': 'سجده تلاوت',
+      'para_range': '{from} – {to}',
+      'ayahs_count': '{n} آیه',
+      'hifz_mode': 'حالت حفظ',
+      'hifz_memorize': 'تکرار',
+      'hifz_test': 'خودآزمایی',
+      'hifz_listen': 'شنونده',
+      'hifz_memorize_hint':
+          'قاری آیات را تکرار می‌کند تا همراه او بخوانید. با دکمهٔ سرعت در پخش‌کنندهٔ پایین آن را آهسته کنید.',
+      'hifz_test_hint':
+          'هر آیه را از حفظ بخوانید و فقط کلمهٔ اول را ببینید، سپس آن را نشان دهید و صادقانه خود را بسنجید.',
+      'hifz_listen_hint':
+          'برای نفر دوم: هنگام خواندن حافظ متن را دنبال کنید و روی هر کلمه‌ای که اشتباه خواند بزنید.',
+      'hifz_from': 'از',
+      'hifz_to': 'تا',
+      'hifz_repeat': 'تکرار',
+      'hifz_start': 'شروع',
+      'hifz_pass': 'تکرار {n} از {total}',
+      'hifz_pass_forever': 'تکرار {n}',
+      'hifz_next_word': 'یک کلمهٔ دیگر',
+      'hifz_reveal': 'نمایش آیه',
+      'hifz_correct': 'درست خواندم',
+      'hifz_mistake': 'اشتباه کردم',
+      'hifz_progress': 'آیهٔ {n} از {total}',
+      'hifz_result': '{right} درست · {wrong} با اشتباه',
+      'hifz_retry_mistakes': 'آزمودن دوبارهٔ اشتباه‌ها',
+      'hifz_restart': 'شروع دوباره',
+      'hifz_weak': 'آیات ضعیف',
+      'hifz_weak_desc':
+          '{n} آیه در اینجا تمرین بیشتری لازم دارد. با درست خواندن در خودآزمایی از فهرست حذف می‌شود.',
+      'hifz_test_weak': 'آزمودن آن‌ها',
+      'hifz_mistakes': 'اشتباه‌ها: {n}',
+      'hifz_correct_word': 'کلمهٔ درست',
+      'hifz_finish': 'پایان',
+      'hifz_report': 'گزارش',
+      'hifz_no_mistakes': 'بدون اشتباه، ماشاءالله!',
+      'hifz_report_saved': 'این آیات برای تمرین به آیات ضعیف افزوده شد.',
+      'hifz_clear': 'پاک کردن',
+      'hifz_from_here': 'حفظ از اینجا',
       'exact_alarm_prompt_title': 'اذان دقیقاً سر وقت',
-      'exact_alarm_prompt_body': 'برای پخش اذان دقیقاً در آغاز وقت هر نماز، در صفحه بعد «زنگ‌ها و یادآورها» را برای Barakah Time مجاز کنید.',
+      'exact_alarm_prompt_body':
+          'برای پخش اذان دقیقاً در آغاز وقت هر نماز، در صفحه بعد «زنگ‌ها و یادآورها» را برای Barakah Time مجاز کنید.',
       'daily_challenges': 'چالش‌های امروز',
       'challenges_hint': 'با استفاده از برنامه خودکار کامل می‌شوند',
       'challenge_prayers': 'هر پنج نماز را بخوانید',
@@ -2094,14 +2237,16 @@ class AppLocalizations {
       'mushaf': 'مصحف',
       'page_n': 'صفحه {n}',
       'juz_n': 'جزء {n}',
-      'mushaf_tap_hint': 'روی یک آیه بزنید تا ترجمه‌اش را ببینید، پخش یا ذخیره کنید',
+      'mushaf_tap_hint':
+          'روی یک آیه بزنید تا ترجمه‌اش را ببینید، پخش یا ذخیره کنید',
       'play_from_here': 'پخش از اینجا',
       'send_feedback': 'ارسال بازخورد',
       'send_feedback_desc': 'گزارش مشکل یا پیشنهاد ایده',
       'feedback_no_email_app': 'برنامه ایمیل پیدا نشد. به {email} پیام دهید',
       'adhan_help': 'اذان دیر می‌آید یا نمی‌آید؟',
       'adhan_help_desc': 'تنظیمات گوشی که ممکن است یادآورها را متوقف کند',
-      'adhan_help_body': 'برخی گوشی‌ها (مثلاً Vivo، Oppo، Xiaomi، Infinix و Samsung) برای صرفه‌جویی در باتری، برنامه‌ها را در پس‌زمینه متوقف می‌کنند و این می‌تواند اذان را دیر کند یا متوقف کند.\n\n۱. از دکمه زیر تنظیمات برنامه را باز کنید.\n۲. باتری: «بدون محدودیت» را انتخاب کنید.\n۳. اگر گوشی شما گزینه «اجرای خودکار» یا «فعالیت در پس‌زمینه» دارد، آن را برای Barakah Time روشن کنید.\n۴. مطمئن شوید اعلان‌ها مجاز هستند.\n\nسپس یک بار Barakah Time را باز کنید تا یادآورها دوباره تنظیم شوند.',
+      'adhan_help_body':
+          'برخی گوشی‌ها (مثلاً Vivo، Oppo، Xiaomi، Infinix و Samsung) برای صرفه‌جویی در باتری، برنامه‌ها را در پس‌زمینه متوقف می‌کنند و این می‌تواند اذان را دیر کند یا متوقف کند.\n\n۱. از دکمه زیر تنظیمات برنامه را باز کنید.\n۲. باتری: «بدون محدودیت» را انتخاب کنید.\n۳. اگر گوشی شما گزینه «اجرای خودکار» یا «فعالیت در پس‌زمینه» دارد، آن را برای Barakah Time روشن کنید.\n۴. مطمئن شوید اعلان‌ها مجاز هستند.\n\nسپس یک بار Barakah Time را باز کنید تا یادآورها دوباره تنظیم شوند.',
       'refresh_location': 'به‌روزرسانی مکان',
       'location_updated': 'مکان به‌روز شد',
       'default_user_name': 'کاربر برکت',
@@ -2213,7 +2358,8 @@ class AppLocalizations {
       'quran_translation_same_as_app': 'ایپ والی زبان',
       'quran_translation_audio_note':
           'اردو، انگریزی، فارسی اور ترکی ترجمہ انسانی آواز میں سنایا جاتا ہے۔',
-      'audio_error_play': 'آڈیو نہیں چل سکی۔ نئی تلاوت پہلی بار سننے کے لیے انٹرنیٹ چاہیے، جو آپ پہلے سن چکے ہیں وہ انٹرنیٹ کے بغیر بھی چلتی ہے۔',
+      'audio_error_play':
+          'آڈیو نہیں چل سکی۔ نئی تلاوت پہلی بار سننے کے لیے انٹرنیٹ چاہیے، جو آپ پہلے سن چکے ہیں وہ انٹرنیٹ کے بغیر بھی چلتی ہے۔',
       'audio_error_speech': 'آواز میں پڑھائی نہیں چل سکی',
       'name_too_long': 'نام 100 حروف سے زیادہ نہیں ہو سکتا',
       'reminders_need_notifications':
@@ -2792,8 +2938,54 @@ class AppLocalizations {
       'method_singapore': 'سنگاپور، ملائیشیا اور انڈونیشیا',
       'method_moonsighting': 'مون سائٹنگ کمیٹی ورلڈ وائیڈ',
       'unknown_city': 'نامعلوم مقام',
+      'quran_surahs': 'سورتیں',
+      'quran_paras': 'پارے',
+      'mark_quarter': 'ربع',
+      'mark_half': 'نصف',
+      'mark_three_quarters': 'ثلاثہ',
+      'mark_ruku_end': 'رکوع ختم',
+      'mark_sajda': 'سجدۂ تلاوت',
+      'para_range': '{from} – {to}',
+      'ayahs_count': '{n} آیات',
+      'hifz_mode': 'حفظ موڈ',
+      'hifz_memorize': 'یاد کریں',
+      'hifz_test': 'خود جانچ',
+      'hifz_listen': 'سامع',
+      'hifz_memorize_hint':
+          'قاری آیات دہراتے ہیں تاکہ آپ ساتھ پڑھیں۔ نیچے پلیئر میں رفتار کے بٹن سے آہستہ کریں۔',
+      'hifz_test_hint':
+          'ہر آیت زبانی پڑھیں، صرف پہلا لفظ نظر آئے گا۔ پھر آیت دکھائیں اور ایمانداری سے خود جانچیں۔',
+      'hifz_listen_hint':
+          'دوسرے شخص کے لیے: حافظ زبانی پڑھے تو متن ساتھ دیکھیں اور جس لفظ میں غلطی ہو اس پر ٹیپ کریں۔',
+      'hifz_from': 'سے',
+      'hifz_to': 'تک',
+      'hifz_repeat': 'دہرائیں',
+      'hifz_start': 'شروع کریں',
+      'hifz_pass': 'دہرائی {n}/{total}',
+      'hifz_pass_forever': 'دہرائی {n}',
+      'hifz_next_word': 'ایک لفظ اور',
+      'hifz_reveal': 'آیت دکھائیں',
+      'hifz_correct': 'صحیح پڑھی',
+      'hifz_mistake': 'غلطی ہوئی',
+      'hifz_progress': 'آیت {n}/{total}',
+      'hifz_result': '{right} صحیح · {wrong} میں غلطی',
+      'hifz_retry_mistakes': 'غلطی والی دوبارہ جانچیں',
+      'hifz_restart': 'دوبارہ شروع کریں',
+      'hifz_weak': 'کمزور آیات',
+      'hifz_weak_desc':
+          'یہاں {n} آیات کو مزید مشق چاہیے۔ خود جانچ میں صحیح پڑھنے پر آیت فہرست سے ہٹ جاتی ہے۔',
+      'hifz_test_weak': 'انہیں جانچیں',
+      'hifz_mistakes': 'غلطیاں: {n}',
+      'hifz_correct_word': 'صحیح لفظ',
+      'hifz_finish': 'ختم کریں',
+      'hifz_report': 'رپورٹ',
+      'hifz_no_mistakes': 'کوئی غلطی نہیں، ماشاءاللہ!',
+      'hifz_report_saved': 'یہ آیات مشق کے لیے کمزور آیات میں شامل کر دی گئیں۔',
+      'hifz_clear': 'صاف کریں',
+      'hifz_from_here': 'یہاں سے حفظ',
       'exact_alarm_prompt_title': 'اذان بالکل وقت پر',
-      'exact_alarm_prompt_body': 'ہر نماز کا وقت شروع ہوتے ہی اذان بجانے کے لیے اگلی اسکرین پر Barakah Time کو "Alarms & reminders" کی اجازت دیں۔',
+      'exact_alarm_prompt_body':
+          'ہر نماز کا وقت شروع ہوتے ہی اذان بجانے کے لیے اگلی اسکرین پر Barakah Time کو "Alarms & reminders" کی اجازت دیں۔',
       'daily_challenges': 'آج کے چیلنج',
       'challenges_hint': 'ایپ استعمال کرتے ہوئے خود مکمل ہوتے ہیں',
       'challenge_prayers': 'پانچوں نمازیں پڑھیں',
@@ -2802,7 +2994,8 @@ class AppLocalizations {
       'challenges_all_done': 'ماشاءاللہ! آج کے سارے چیلنج مکمل ہو گئے',
       'perfect_days_week': 'اس ہفتے کے مکمل دن: {n}/7',
       'quran_font': 'قرآن کا فونٹ',
-      'quran_font_note': 'ہر فونٹ پہلی بار استعمال پر صرف ایک بار ڈاؤن لوڈ ہوتا ہے۔',
+      'quran_font_note':
+          'ہر فونٹ پہلی بار استعمال پر صرف ایک بار ڈاؤن لوڈ ہوتا ہے۔',
       'night_rec_title': 'سونے سے پہلے',
       'night_rec_subtitle': 'نبی ﷺ کی سنت سے',
       'friday_rec_title': 'جمعہ مبارک',
@@ -2829,14 +3022,17 @@ class AppLocalizations {
       'mushaf': 'مصحف',
       'page_n': 'صفحہ {n}',
       'juz_n': 'پارہ {n}',
-      'mushaf_tap_hint': 'ترجمہ دیکھنے، سننے یا محفوظ کرنے کے لیے کسی آیت پر ٹیپ کریں',
+      'mushaf_tap_hint':
+          'ترجمہ دیکھنے، سننے یا محفوظ کرنے کے لیے کسی آیت پر ٹیپ کریں',
       'play_from_here': 'یہاں سے چلائیں',
       'send_feedback': 'رائے بھیجیں',
       'send_feedback_desc': 'کوئی مسئلہ بتائیں یا مشورہ دیں',
-      'feedback_no_email_app': 'کوئی ای میل ایپ نہیں ملی۔ ہمیں {email} پر لکھیں',
+      'feedback_no_email_app':
+          'کوئی ای میل ایپ نہیں ملی۔ ہمیں {email} پر لکھیں',
       'adhan_help': 'اذان دیر سے آتی ہے یا نہیں آتی؟',
       'adhan_help_desc': 'فون کی وہ سیٹنگز جو یاد دہانی روک سکتی ہیں',
-      'adhan_help_body': 'کچھ فون (جیسے Vivo، Oppo، Xiaomi، Infinix اور Samsung) بیٹری بچانے کے لیے پس منظر میں ایپس بند کر دیتے ہیں، جس سے اذان دیر سے آ سکتی ہے یا رک سکتی ہے۔\n\n1۔ نیچے والے بٹن سے ایپ کی سیٹنگز کھولیں۔\n2۔ بیٹری: "Unrestricted" یا "No restrictions" چنیں۔\n3۔ اگر آپ کے فون میں "Autostart" یا "Background activity" کا آپشن ہے تو Barakah Time کے لیے اسے آن کریں۔\n4۔ یقینی بنائیں کہ نوٹیفکیشنز کی اجازت ہے۔\n\nاس کے بعد ایک بار Barakah Time کھولیں تاکہ یاد دہانیاں دوبارہ لگ جائیں۔',
+      'adhan_help_body':
+          'کچھ فون (جیسے Vivo، Oppo، Xiaomi، Infinix اور Samsung) بیٹری بچانے کے لیے پس منظر میں ایپس بند کر دیتے ہیں، جس سے اذان دیر سے آ سکتی ہے یا رک سکتی ہے۔\n\n1۔ نیچے والے بٹن سے ایپ کی سیٹنگز کھولیں۔\n2۔ بیٹری: "Unrestricted" یا "No restrictions" چنیں۔\n3۔ اگر آپ کے فون میں "Autostart" یا "Background activity" کا آپشن ہے تو Barakah Time کے لیے اسے آن کریں۔\n4۔ یقینی بنائیں کہ نوٹیفکیشنز کی اجازت ہے۔\n\nاس کے بعد ایک بار Barakah Time کھولیں تاکہ یاد دہانیاں دوبارہ لگ جائیں۔',
       'refresh_location': 'مقام اپ ڈیٹ کریں',
       'location_updated': 'مقام اپ ڈیٹ ہو گیا',
       'default_user_name': 'برکت صارف',
@@ -2949,7 +3145,8 @@ class AppLocalizations {
       'quran_translation_same_as_app': 'Uygulama diliyle aynı',
       'quran_translation_audio_note':
           'Urduca, İngilizce, Farsça ve Türkçe mealler bir okuyucunun sesiyle dinlenir.',
-      'audio_error_play': 'Ses çalınamadı. Yeni tilavetler ilk seferde internet gerektirir; daha önce dinledikleriniz internetsiz de çalar.',
+      'audio_error_play':
+          'Ses çalınamadı. Yeni tilavetler ilk seferde internet gerektirir; daha önce dinledikleriniz internetsiz de çalar.',
       'audio_error_speech': 'Sesli okuma başarısız oldu',
       'name_too_long': 'Ad en fazla 100 karakter olabilir',
       'reminders_need_notifications':
@@ -3534,8 +3731,54 @@ class AppLocalizations {
       'method_singapore': 'Singapur, Malezya ve Endonezya',
       'method_moonsighting': 'Dünya Hilal Gözetleme Komitesi',
       'unknown_city': 'Bilinmeyen konum',
+      'quran_surahs': 'Sureler',
+      'quran_paras': 'Cüzler',
+      'mark_quarter': 'Rub · ¼ cüz',
+      'mark_half': 'Nısf · ½ cüz',
+      'mark_three_quarters': '¾ cüz',
+      'mark_ruku_end': 'Rükû sonu',
+      'mark_sajda': 'Tilavet secdesi',
+      'para_range': '{from} – {to}',
+      'ayahs_count': '{n} ayet',
+      'hifz_mode': 'Hıfz modu',
+      'hifz_memorize': 'Ezberle',
+      'hifz_test': 'Sınav',
+      'hifz_listen': 'Dinleyici',
+      'hifz_memorize_hint':
+          'Kârî ayetleri tekrarlar, siz de birlikte okursunuz. Aşağıdaki oynatıcıdaki hız düğmesiyle yavaşlatın.',
+      'hifz_test_hint':
+          'Her ayeti yalnızca ilk kelimesini görerek ezberden okuyun, sonra ayeti açıp kendinizi dürüstçe değerlendirin.',
+      'hifz_listen_hint':
+          'İkinci kişi için: hâfız ezberden okurken metni takip edin ve yanlış okuduğu her kelimeye dokunun.',
+      'hifz_from': 'Başlangıç',
+      'hifz_to': 'Bitiş',
+      'hifz_repeat': 'Tekrar',
+      'hifz_start': 'Başla',
+      'hifz_pass': 'Tekrar {n}/{total}',
+      'hifz_pass_forever': 'Tekrar {n}',
+      'hifz_next_word': 'Bir kelime daha',
+      'hifz_reveal': 'Ayeti göster',
+      'hifz_correct': 'Doğru okudum',
+      'hifz_mistake': 'Hata yaptım',
+      'hifz_progress': 'Ayet {n}/{total}',
+      'hifz_result': '{right} doğru · {wrong} hatalı',
+      'hifz_retry_mistakes': 'Hataları yeniden sına',
+      'hifz_restart': 'Baştan başla',
+      'hifz_weak': 'Zayıf ayetler',
+      'hifz_weak_desc':
+          'Buradaki {n} ayetin daha fazla tekrara ihtiyacı var. Sınavda doğru okunan ayet listeden çıkar.',
+      'hifz_test_weak': 'Sına',
+      'hifz_mistakes': 'Hatalar: {n}',
+      'hifz_correct_word': 'Doğru kelime',
+      'hifz_finish': 'Bitir',
+      'hifz_report': 'Rapor',
+      'hifz_no_mistakes': 'Hata yok, maşallah!',
+      'hifz_report_saved': 'Bu ayetler tekrar için Zayıf ayetler\'e eklendi.',
+      'hifz_clear': 'Temizle',
+      'hifz_from_here': 'Buradan hıfz',
       'exact_alarm_prompt_title': 'Ezan tam vaktinde',
-      'exact_alarm_prompt_body': 'Ezanın her namaz vakti girdiği anda okunması için sonraki ekranda Barakah Time\'a "Alarmlar ve hatırlatıcılar" izni verin.',
+      'exact_alarm_prompt_body':
+          'Ezanın her namaz vakti girdiği anda okunması için sonraki ekranda Barakah Time\'a "Alarmlar ve hatırlatıcılar" izni verin.',
       'daily_challenges': 'Bugünün hedefleri',
       'challenges_hint': 'Uygulamayı kullandıkça kendiliğinden tamamlanır',
       'challenge_prayers': 'Beş vakit namazı kılın',
@@ -3544,7 +3787,8 @@ class AppLocalizations {
       'challenges_all_done': 'Maşallah! Bugünün tüm hedefleri tamamlandı',
       'perfect_days_week': 'Bu haftaki tam günler: {n}/7',
       'quran_font': 'Kuran yazı tipi',
-      'quran_font_note': 'Her yazı tipi ilk kullanımda yalnızca bir kez indirilir.',
+      'quran_font_note':
+          'Her yazı tipi ilk kullanımda yalnızca bir kez indirilir.',
       'night_rec_title': 'Uyumadan önce',
       'night_rec_subtitle': 'Peygamberimizin ﷺ sünnetinden',
       'friday_rec_title': 'Hayırlı Cumalar',
@@ -3571,14 +3815,17 @@ class AppLocalizations {
       'mushaf': 'Mushaf',
       'page_n': 'Sayfa {n}',
       'juz_n': 'Cüz {n}',
-      'mushaf_tap_hint': 'Mealini görmek, dinlemek veya kaydetmek için bir ayete dokunun',
+      'mushaf_tap_hint':
+          'Mealini görmek, dinlemek veya kaydetmek için bir ayete dokunun',
       'play_from_here': 'Buradan oynat',
       'send_feedback': 'Geri bildirim gönder',
       'send_feedback_desc': 'Bir sorun bildir veya fikir öner',
-      'feedback_no_email_app': 'E-posta uygulaması bulunamadı. Bize {email} adresinden yazın',
+      'feedback_no_email_app':
+          'E-posta uygulaması bulunamadı. Bize {email} adresinden yazın',
       'adhan_help': 'Ezan geç mi geliyor ya da hiç gelmiyor mu?',
       'adhan_help_desc': 'Hatırlatıcıları engelleyebilen telefon ayarları',
-      'adhan_help_body': 'Bazı telefonlar (örneğin Vivo, Oppo, Xiaomi, Infinix ve Samsung) pil tasarrufu için arka plandaki uygulamaları durdurur; bu da ezanı geciktirebilir veya engelleyebilir.\n\n1. Aşağıdaki düğmeyle uygulama ayarlarını açın.\n2. Pil: "Kısıtlamasız" seçeneğini seçin.\n3. Telefonunuzda "Otomatik başlatma" veya "Arka plan etkinliği" varsa Barakah Time için açın.\n4. Bildirimlere izin verildiğinden emin olun.\n\nArdından hatırlatıcıların yeniden kurulması için Barakah Time\'ı bir kez açın.',
+      'adhan_help_body':
+          'Bazı telefonlar (örneğin Vivo, Oppo, Xiaomi, Infinix ve Samsung) pil tasarrufu için arka plandaki uygulamaları durdurur; bu da ezanı geciktirebilir veya engelleyebilir.\n\n1. Aşağıdaki düğmeyle uygulama ayarlarını açın.\n2. Pil: "Kısıtlamasız" seçeneğini seçin.\n3. Telefonunuzda "Otomatik başlatma" veya "Arka plan etkinliği" varsa Barakah Time için açın.\n4. Bildirimlere izin verildiğinden emin olun.\n\nArdından hatırlatıcıların yeniden kurulması için Barakah Time\'ı bir kez açın.',
       'refresh_location': 'Konumu güncelle',
       'location_updated': 'Konum güncellendi',
       'default_user_name': 'Bereket Kullanıcısı',
@@ -4032,6 +4279,57 @@ class AppLocalizations {
   String get guest_mode_notice => translate('guest_mode_notice');
   String get refresh_location => translate('refresh_location');
   String get mushaf => translate('mushaf');
+  String get quran_surahs => translate('quran_surahs');
+  String get quran_paras => translate('quran_paras');
+  String get mark_quarter => translate('mark_quarter');
+  String get mark_half => translate('mark_half');
+  String get mark_three_quarters => translate('mark_three_quarters');
+  String get mark_ruku_end => translate('mark_ruku_end');
+  String get mark_sajda => translate('mark_sajda');
+  String paraRange(String from, String to) =>
+      translate('para_range').replaceAll('{from}', from).replaceAll('{to}', to);
+  String ayahsCount(int n) => translate('ayahs_count').replaceAll('{n}', '$n');
+  String get hifz_mode => translate('hifz_mode');
+  String get hifz_memorize => translate('hifz_memorize');
+  String get hifz_test => translate('hifz_test');
+  String get hifz_listen => translate('hifz_listen');
+  String get hifz_memorize_hint => translate('hifz_memorize_hint');
+  String get hifz_test_hint => translate('hifz_test_hint');
+  String get hifz_listen_hint => translate('hifz_listen_hint');
+  String get hifz_from => translate('hifz_from');
+  String get hifz_to => translate('hifz_to');
+  String get hifz_repeat => translate('hifz_repeat');
+  String get hifz_start => translate('hifz_start');
+  String hifzPass(int n, int total) => translate(
+    'hifz_pass',
+  ).replaceAll('{n}', '$n').replaceAll('{total}', '$total');
+  String hifzPassForever(int n) =>
+      translate('hifz_pass_forever').replaceAll('{n}', '$n');
+  String get hifz_next_word => translate('hifz_next_word');
+  String get hifz_reveal => translate('hifz_reveal');
+  String get hifz_correct => translate('hifz_correct');
+  String get hifz_mistake => translate('hifz_mistake');
+  String hifzProgress(int n, int total) => translate(
+    'hifz_progress',
+  ).replaceAll('{n}', '$n').replaceAll('{total}', '$total');
+  String hifzResult(int right, int wrong) => translate(
+    'hifz_result',
+  ).replaceAll('{right}', '$right').replaceAll('{wrong}', '$wrong');
+  String get hifz_retry_mistakes => translate('hifz_retry_mistakes');
+  String get hifz_restart => translate('hifz_restart');
+  String get hifz_weak => translate('hifz_weak');
+  String hifzWeakDesc(int n) =>
+      translate('hifz_weak_desc').replaceAll('{n}', '$n');
+  String get hifz_test_weak => translate('hifz_test_weak');
+  String hifzMistakes(int n) =>
+      translate('hifz_mistakes').replaceAll('{n}', '$n');
+  String get hifz_correct_word => translate('hifz_correct_word');
+  String get hifz_finish => translate('hifz_finish');
+  String get hifz_report => translate('hifz_report');
+  String get hifz_no_mistakes => translate('hifz_no_mistakes');
+  String get hifz_report_saved => translate('hifz_report_saved');
+  String get hifz_clear => translate('hifz_clear');
+  String get hifz_from_here => translate('hifz_from_here');
   String get exact_alarm_prompt_title => translate('exact_alarm_prompt_title');
   String get exact_alarm_prompt_body => translate('exact_alarm_prompt_body');
   String get daily_challenges => translate('daily_challenges');

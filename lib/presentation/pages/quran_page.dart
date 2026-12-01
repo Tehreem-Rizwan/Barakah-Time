@@ -7,6 +7,8 @@ import '../../core/utils/arabic_text.dart' as arabic_utils;
 import '../../domain/entities/surah.dart';
 import '../blocs/quran_bloc.dart';
 import '../widgets/widgets.dart';
+import '../../core/constants/quran_meta.dart';
+import '../../core/utils/quran_marks.dart';
 import 'surah_detail_page.dart';
 
 /// Filters [surahs] by Arabic name, English name, English meaning or number.
@@ -39,6 +41,9 @@ class QuranPage extends StatefulWidget {
 
 class _QuranPageState extends State<QuranPage> {
   String _query = '';
+
+  /// Surahs list, or the 30 paras.
+  bool _paras = false;
   QuranLastRead? _lastRead;
 
   @override
@@ -156,7 +161,39 @@ class _QuranPageState extends State<QuranPage> {
           if (state is! QuranLoaded) {
             return const SkeletonList(itemCount: 8);
           }
-          return _buildList(context, state.surahs);
+          return Column(
+            children: [
+              Padding(
+                padding: AppSpacing.only(start: 24, end: 24, top: 12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: false,
+                        icon: const Icon(Icons.format_list_numbered_rounded),
+                        label: Text(l10n.quran_surahs),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        icon: const Icon(Icons.auto_stories_outlined),
+                        label: Text(l10n.quran_paras),
+                      ),
+                    ],
+                    selected: {_paras},
+                    onSelectionChanged: (v) => setState(() => _paras = v.first),
+                  ),
+                ),
+              ),
+              Expanded(
+                child:
+                    _paras
+                        ? _buildParas(context, state.surahs)
+                        : _buildList(context, state.surahs),
+              ),
+            ],
+          );
         },
       ),
     );
@@ -221,6 +258,101 @@ class _QuranPageState extends State<QuranPage> {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+extension on _QuranPageState {
+  /// The 30 paras, each opening the reader for the whole para.
+  Widget _buildParas(BuildContext context, List<Surah> surahs) {
+    final names = {for (final s in surahs) s.number: s.englishName};
+    return ListView.separated(
+      padding: AppSpacing.only(start: 24, end: 24, top: 16, bottom: 24),
+      itemCount: 30,
+      separatorBuilder: (_, _) => SizedBox(height: AppSpacing.vMd),
+      itemBuilder: (context, i) {
+        final juz = i + 1;
+        final (surah, ayah) = kJuzStarts[i];
+        return _ParaTile(
+          juz: juz,
+          start: '${names[surah] ?? surah} $ayah',
+          onTap:
+              () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => SurahDetailPage.juz(juz: juz),
+                ),
+              ),
+        );
+      },
+    );
+  }
+}
+
+class _ParaTile extends StatelessWidget {
+  const _ParaTile({
+    required this.juz,
+    required this.start,
+    required this.onTap,
+  });
+
+  final int juz;
+
+  /// Where the para starts, e.g. "Al-Baqarah 142".
+  final String start;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final l10n = context.l10n;
+    return AppCard(
+      onTap: onTap,
+      padding: AppSpacing.tile,
+      borderRadius: AppRadius.mdAll,
+      semanticLabel: l10n.juzN(juz),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+        child: Row(
+          children: [
+            NumberBadge(juz),
+            SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.juzN(juz),
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: AppSpacing.vXs),
+                  Text(
+                    start,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: AppSpacing.sm),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 130.w),
+              child: ArabicText(
+                QuranMarks.juzNames[juz - 1],
+                fontSize: 20.sp,
+                height: 1.4,
+                color: AppColors.secondaryGold,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

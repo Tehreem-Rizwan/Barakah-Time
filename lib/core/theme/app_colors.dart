@@ -26,6 +26,7 @@ abstract final class AppColors {
   // Primary palette
   /// Tile turquoise for large fills (header band, gradients).
   static const Color primaryEmerald = Color(0xFF0E5A66);
+
   /// Same in both palettes so the splash matches the system splash.
   static const Color emeraldDeep = Color(0xFF0A4650);
 

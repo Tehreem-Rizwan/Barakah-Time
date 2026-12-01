@@ -4,6 +4,7 @@ import 'package:barakah_time/core/services/app_init_status.dart';
 import 'package:barakah_time/core/utils/arabic_text.dart';
 import 'package:barakah_time/domain/entities/ayah.dart';
 import 'package:barakah_time/domain/entities/surah.dart';
+import 'package:barakah_time/data/datasources/local/quran_bundle.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
@@ -122,9 +123,14 @@ class QuranRepository {
   final http.Client _client;
   final QuranCache _cache;
 
-  QuranRepository({http.Client? client, QuranCache? cache})
+  /// The Quran text shipped in the app: read first, so the Quran works
+  /// offline from the first launch. Null = network/cache only (tests).
+  final QuranBundle? _bundle;
+
+  QuranRepository({http.Client? client, QuranCache? cache, QuranBundle? bundle})
     : _client = client ?? http.Client(),
-      _cache = cache ?? HiveQuranCache();
+      _cache = cache ?? HiveQuranCache(),
+      _bundle = bundle;
 
   Future<Map<String, dynamic>> _getJson(String path) async {
     final http.Response response;
@@ -158,6 +164,8 @@ class QuranRepository {
   /// Cached list first (refreshed in the background); [forceRefresh] goes
   /// to the network and falls back to the cache on failure.
   Future<List<Surah>> getSurahs({bool forceRefresh = false}) async {
+    final bundled = await _bundledSurahs();
+    if (bundled != null) return bundled;
     if (!forceRefresh) {
       final cached = await _cachedSurahs();
       if (cached != null) {
@@ -187,6 +195,18 @@ class QuranRepository {
     return surahs;
   }
 
+  Future<List<Surah>?> _bundledSurahs() async {
+    try {
+      final list = await _bundle?.surahList();
+      if (list == null) return null;
+      return list
+          .map((j) => Surah.fromJson(Map<String, dynamic>.from(j as Map)))
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<List<Surah>?> _cachedSurahs() async {
     final raw = await _cache.read(_surahListKey);
     if (raw == null) return null;
@@ -213,9 +233,10 @@ class QuranRepository {
     bool forceRefresh = false,
   }) async {
     final editions = [arabicEdition, translationEdition, audioEdition];
-    final lists = await Future.wait(
+    final results = await Future.wait(
       editions.map((e) => _editionAyahs(number, e, forceRefresh)),
     );
+    final lists = [for (final r in results) r.ayahs];
     final arAyahs = lists[0];
     final trAyahs = lists[1];
     final audioAyahs = lists[2];
@@ -225,29 +246,135 @@ class QuranRepository {
       throw const QuranLoadException('Surah data is incomplete');
     }
     final combined = combineAyahs(number, arAyahs, trAyahs, audioAyahs);
-    // Cache only consistent data.
+    // Cache only consistent data, and only what came from the network.
     for (var i = 0; i < editions.length; i++) {
+      if (!results[i].fromNetwork) continue;
       await _cache.write(_ayahsKey(number, editions[i]), json.encode(lists[i]));
     }
     return combined;
   }
 
-  Future<List> _editionAyahs(int surah, String edition, bool force) async {
+  static String _juzKey(int juz, String edition) => 'juz_${juz}_$edition';
+
+  /// A whole para (juz): Arabic + [translationEdition] + audio, each edition
+  /// cached so a para opened once works offline. Ayahs carry their surah
+  /// ([Ayah.surahNumber]); the bismillah is stripped from each surah's first
+  /// ayah as for single surahs.
+  Future<List<Ayah>> getJuz(
+    int juz, {
+    String translationEdition = defaultTranslationEdition,
+    bool forceRefresh = false,
+  }) async {
+    if (juz < 1 || juz > 30) {
+      throw const QuranLoadException('Invalid para');
+    }
+    final editions = [arabicEdition, translationEdition, audioEdition];
+    final lists = await Future.wait(
+      editions.map((e) => _juzAyahs(juz, e, forceRefresh)),
+    );
+    final ayahs = [for (final l in lists) l.ayahs];
+    if (ayahs[0].isEmpty ||
+        ayahs[0].length != ayahs[1].length ||
+        ayahs[0].length != ayahs[2].length) {
+      throw const QuranLoadException('Para data is incomplete');
+    }
+    final combined = combineJuzAyahs(ayahs[0], ayahs[1], ayahs[2]);
+    // Save only what came from the network; cached copies are unchanged.
+    for (var i = 0; i < editions.length; i++) {
+      if (!lists[i].fromNetwork) continue;
+      await _cache.write(_juzKey(juz, editions[i]), json.encode(ayahs[i]));
+    }
+    return combined;
+  }
+
+  Future<({List ayahs, bool fromNetwork})> _juzAyahs(
+    int juz,
+    String edition,
+    bool force,
+  ) async {
+    final (from, to) = QuranBundle.juzRange(juz);
+    final bundled = await _bundle?.ayahs(edition, from, to, withSurah: true);
+    if (bundled != null) return (ayahs: bundled, fromNetwork: false);
+    Future<List?> cached() async {
+      final raw = await _cache.read(_juzKey(juz, edition));
+      if (raw == null) return null;
+      try {
+        final list = json.decode(raw) as List;
+        return list.isEmpty ? null : list;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    if (!force) {
+      final c = await cached();
+      if (c != null) return (ayahs: c, fromNetwork: false);
+    }
+    try {
+      final response = await _getJson('/juz/$juz/$edition');
+      try {
+        return (ayahs: response['data']['ayahs'] as List, fromNetwork: true);
+      } catch (_) {
+        throw const QuranLoadException('Invalid para data');
+      }
+    } on QuranLoadException {
+      if (force) {
+        final c = await cached();
+        if (c != null) return (ayahs: c, fromNetwork: false);
+      }
+      rethrow;
+    }
+  }
+
+  /// Merges a para's three editions. Public for testing.
+  static List<Ayah> combineJuzAyahs(
+    List arAyahs,
+    List translationAyahs,
+    List audioAyahs,
+  ) {
+    return List.generate(arAyahs.length, (i) {
+      var ayah = Ayah.fromJson(arAyahs[i]);
+      final surah = ayah.surahNumber;
+      if (ayah.numberInSurah == 1 &&
+          surah != null &&
+          ArabicText.surahHasBismillahPrefix(surah)) {
+        ayah = ayah.copyWith(text: ArabicText.stripBismillah(ayah.text));
+      }
+      final audio = audioAyahs[i];
+      return ayah.copyWith(
+        translation: translationAyahs[i]['text'],
+        audio: audio['audio'],
+        audioSecondary:
+            audio['audioSecondary'] != null
+                ? List<String>.from(audio['audioSecondary'])
+                : null,
+      );
+    });
+  }
+
+  Future<({List ayahs, bool fromNetwork})> _editionAyahs(
+    int surah,
+    String edition,
+    bool force,
+  ) async {
+    final (from, to) = QuranBundle.surahRange(surah);
+    final bundled = await _bundle?.ayahs(edition, from, to);
+    if (bundled != null) return (ayahs: bundled, fromNetwork: false);
     if (!force) {
       final cached = await _cachedAyahs(surah, edition);
-      if (cached != null) return cached;
+      if (cached != null) return (ayahs: cached, fromNetwork: false);
     }
     try {
       final response = await _getJson('/surah/$surah/$edition');
       try {
-        return response['data']['ayahs'] as List;
+        return (ayahs: response['data']['ayahs'] as List, fromNetwork: true);
       } catch (_) {
         throw const QuranLoadException('Invalid surah data');
       }
     } on QuranLoadException {
       if (force) {
         final cached = await _cachedAyahs(surah, edition);
-        if (cached != null) return cached;
+        if (cached != null) return (ayahs: cached, fromNetwork: false);
       }
       rethrow;
     }

@@ -11,6 +11,12 @@ class Ayah {
   final String? audio;
   final List<String>? audioSecondary;
 
+  /// Surah of this ayah. Set for para (juz) responses, which mix surahs;
+  /// null when the ayahs come from a single-surah request.
+  final int? surahNumber;
+  final String? surahName;
+  final String? surahEnglishName;
+
   Ayah({
     required this.number,
     required this.text,
@@ -23,6 +29,9 @@ class Ayah {
     required this.hizbQuarter,
     this.audio,
     this.audioSecondary,
+    this.surahNumber,
+    this.surahName,
+    this.surahEnglishName,
   });
 
   factory Ayah.fromJson(Map<String, dynamic> json) {
@@ -40,6 +49,11 @@ class Ayah {
           json['audioSecondary'] != null
               ? List<String>.from(json['audioSecondary'])
               : null,
+      surahNumber:
+          json['surah'] is Map ? json['surah']['number'] as int? : null,
+      surahName: json['surah'] is Map ? json['surah']['name'] as String? : null,
+      surahEnglishName:
+          json['surah'] is Map ? json['surah']['englishName'] as String? : null,
     );
   }
 
@@ -55,6 +69,9 @@ class Ayah {
     int? hizbQuarter,
     String? audio,
     List<String>? audioSecondary,
+    int? surahNumber,
+    String? surahName,
+    String? surahEnglishName,
   }) {
     return Ayah(
       number: number ?? this.number,
@@ -68,6 +85,9 @@ class Ayah {
       hizbQuarter: hizbQuarter ?? this.hizbQuarter,
       audio: audio ?? this.audio,
       audioSecondary: audioSecondary ?? this.audioSecondary,
+      surahNumber: surahNumber ?? this.surahNumber,
+      surahName: surahName ?? this.surahName,
+      surahEnglishName: surahEnglishName ?? this.surahEnglishName,
     );
   }
 }

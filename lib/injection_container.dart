@@ -22,6 +22,7 @@ import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/repositories/prayer_repository_impl.dart';
+import '../data/datasources/local/quran_bundle.dart';
 import '../data/repositories/quran_repository.dart';
 import '../data/repositories/spiritual_pulse_repository_impl.dart';
 import '../domain/repositories/prayer_repository.dart';
@@ -59,7 +60,7 @@ Future<void> init() async {
   sl.registerLazySingleton<SavedVersesRepository>(
     () => SavedVersesRepositoryImpl(sync: sl<UserDataSyncService>()),
   );
-  sl.registerLazySingleton(() => QuranRepository());
+  sl.registerLazySingleton(() => QuranRepository(bundle: QuranBundle()));
   sl.registerLazySingleton(() => GeomagneticService());
   sl.registerLazySingleton(
     () => QazaRepository(sl(), sync: sl<UserDataSyncService>()),
