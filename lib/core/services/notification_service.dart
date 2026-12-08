@@ -366,7 +366,9 @@ class NotificationService {
       await _cancelGroup(ReminderGroups.prayers);
       final l10n = AppLocalizations(Locale(languageCode));
       final exact = await canScheduleExactAlarms();
-      final details = NotificationDetails(
+      // Stamped with the prayer's own time: if the system delivers it late,
+      // the shade shows when the prayer began, not "now".
+      NotificationDetails details(DateTime time) => NotificationDetails(
         android: AndroidNotificationDetails(
           adhanSound ? adhanChannelId : defaultChannelId,
           adhanSound ? 'Prayer times (adhan)' : 'Prayer times',
@@ -379,6 +381,7 @@ class NotificationService {
                   ? const RawResourceAndroidNotificationSound('adhan')
                   : null,
           audioAttributesUsage: AudioAttributesUsage.notification,
+          when: time.millisecondsSinceEpoch,
         ),
         iOS: DarwinNotificationDetails(
           presentSound: true,
@@ -392,7 +395,7 @@ class NotificationService {
         await _plugin.zonedSchedule(
           id: item.id,
           scheduledDate: tz.TZDateTime.from(item.time, tz.local),
-          notificationDetails: details,
+          notificationDetails: details(item.time),
           androidScheduleMode:
               exact
                   ? AndroidScheduleMode.exactAllowWhileIdle

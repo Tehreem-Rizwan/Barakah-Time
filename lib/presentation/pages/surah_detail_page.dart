@@ -8,6 +8,7 @@ import '../../core/localization/app_localizations.dart';
 import '../../core/services/audio_service.dart';
 import '../../core/utils/arabic_text.dart' as arabic_utils;
 import '../../data/repositories/quran_repository.dart';
+import '../../data/repositories/word_by_word_repository.dart';
 import '../../domain/entities/ayah.dart';
 import '../../domain/entities/saved_verse.dart';
 import '../../domain/entities/spiritual_activity.dart';
@@ -17,6 +18,8 @@ import '../blocs/pulse_bloc.dart';
 import '../blocs/quran_bloc.dart';
 import '../blocs/settings_bloc.dart';
 import '../widgets/widgets.dart';
+import '../widgets/tafsir_sheet.dart';
+import '../widgets/word_by_word_view.dart';
 import 'hifz_page.dart';
 import 'mushaf_view.dart';
 import '../../core/utils/quran_marks.dart';
@@ -97,11 +100,22 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
   /// PulseBloc reloads its state).
   final Set<String> _loggedIds = {};
 
+  /// Word-by-word (lafzi) meanings under each Arabic word, translation mode
+  /// only. Remembered across surahs.
+  static const wordByWordKey = 'quran_word_by_word';
+  bool _wordByWord = false;
+  Future<Map<int, List<QuranWord>>>? _wordsFuture;
+
+  SharedPreferences? get _prefs =>
+      sl.isRegistered<SharedPreferences>() ? sl<SharedPreferences>() : null;
+
   @override
   void initState() {
     super.initState();
     _edition = _readEdition();
     _load();
+    _wordByWord = _prefs?.getBool(wordByWordKey) ?? false;
+    if (_wordByWord) _loadWords();
     final surah = widget.surah;
     if (surah != null) {
       QuranLastRead.save(surah.number, widget.initialAyah ?? 1);
@@ -154,17 +168,37 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
             );
   }
 
+  void _loadWords() {
+    if (!sl.isRegistered<WordByWordRepository>()) return;
+    final repo = sl<WordByWordRepository>();
+    final future =
+        _isJuz
+            ? repo.juz(widget.juz!, _translationLang)
+            : repo.surah(widget.surah!.number, _translationLang);
+    // Errors are shown by the toggle row; don't leave them unhandled.
+    future.ignore();
+    _wordsFuture = future;
+  }
+
+  void _setWordByWord(bool on) {
+    setState(() {
+      _wordByWord = on;
+      if (on && _wordsFuture == null) _loadWords();
+    });
+    _prefs?.setBool(wordByWordKey, on);
+  }
+
   GlobalKey _keyFor(int ayah) => _ayahKeys.putIfAbsent(ayah, GlobalKey.new);
 
   /// Scrolls to [widget.initialAyah]. Items far down the list are not built
   /// yet, so jump to an estimated offset first and retry a few frames.
   void _scrollToInitial(int itemCount, int index, [int attempt = 0]) {
-    if (!mounted || attempt > 6) return;
+    if (!mounted || attempt > 60) return;
     final surah = widget.surah;
     final initial = widget.initialAyah;
     if (surah == null || initial == null) return;
-    final ctx =
-        _ayahKeys[QuranMarks.globalAyah(surah.number, initial)]?.currentContext;
+    final target = QuranMarks.globalAyah(surah.number, initial);
+    final ctx = _ayahKeys[target]?.currentContext;
     if (ctx != null) {
       Scrollable.ensureVisible(
         ctx,
@@ -176,8 +210,28 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
     }
     if (_scrollController.hasClients) {
       final pos = _scrollController.position;
-      final estimate = pos.maxScrollExtent * index / itemCount;
-      _scrollController.jumpTo(estimate.clamp(0, pos.maxScrollExtent));
+      // Ayahs built around the current position.
+      final built = [
+        for (final e in _ayahKeys.entries)
+          if (e.value.currentContext != null) e.key,
+      ];
+      if (attempt == 0 || built.isEmpty) {
+        // First guess: proportional (items vary in height, e.g. with
+        // word-by-word on, so this can land a few ayahs off).
+        final estimate = pos.maxScrollExtent * index / itemCount;
+        _scrollController.jumpTo(estimate.clamp(0, pos.maxScrollExtent));
+      } else {
+        // Then walk towards the target: big steps when far, a screen
+        // at a time when close.
+        final up = built.every((n) => n > target);
+        final distance = built
+            .map((n) => (n - target).abs())
+            .reduce((a, b) => a < b ? a : b);
+        final step = pos.viewportDimension * (distance * 0.5).clamp(0.8, 30.0);
+        _scrollController.jumpTo(
+          (pos.pixels + (up ? -step : step)).clamp(0, pos.maxScrollExtent),
+        );
+      }
     }
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _scrollToInitial(itemCount, index, attempt + 1),
@@ -361,6 +415,14 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
     );
   }
 
+  void _openTafsir(Ayah ayah) => showTafsirSheet(
+    context,
+    surah: _surahNo(ayah),
+    ayah: ayah.numberInSurah,
+    title: '${_surahName(ayah)} · ${context.l10n.ayah} ${ayah.numberInSurah}',
+    language: _translationLang,
+  );
+
   void _setMode(String mode) {
     context.read<SettingsBloc>().add(UpdateQuranMode(mode));
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
@@ -461,6 +523,15 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
                           onPressed: () => _share(ayah),
                           icon: const Icon(Icons.share_outlined),
                           label: Text(l10n.share),
+                        ),
+                        OutlinedButton.icon(
+                          style: dialogActionStyle(),
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            _openTafsir(ayah);
+                          },
+                          icon: const Icon(Icons.auto_stories_outlined),
+                          label: Text(l10n.translate('quran_tafsir')),
                         ),
                         OutlinedButton.icon(
                           style: dialogActionStyle(),
@@ -620,6 +691,7 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
                   ),
                 ),
               ),
+              if (!mushaf) _wordByWordToggle(context),
               Expanded(
                 child:
                     mushaf
@@ -638,7 +710,22 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
                                 onAyahTap: (i) => _showAyahSheet(ayahs, i),
                               ),
                         )
-                        : _buildTranslationList(ayahs, header),
+                        : _wordByWord && _wordsFuture != null
+                        ? FutureBuilder<Map<int, List<QuranWord>>>(
+                          future: _wordsFuture,
+                          builder:
+                              (context, words) => _buildTranslationList(
+                                ayahs,
+                                header,
+                                words.data,
+                                // Scroll to the ayah once the (taller) word
+                                // cells are in, or failed to load.
+                                settled:
+                                    words.connectionState ==
+                                    ConnectionState.done,
+                              ),
+                        )
+                        : _buildTranslationList(ayahs, header, null),
               ),
             ],
           );
@@ -647,10 +734,84 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
     );
   }
 
-  Widget _buildTranslationList(List<Ayah> ayahs, Widget header) {
+  /// "Word by word" switch, with loading / error state of the meanings.
+  Widget _wordByWordToggle(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: AppSpacing.only(start: 20, end: 20, bottom: 4),
+      child: FutureBuilder<Map<int, List<QuranWord>>>(
+        future: _wordByWord ? _wordsFuture : null,
+        builder: (context, snapshot) {
+          final loading =
+              _wordByWord &&
+              snapshot.connectionState == ConnectionState.waiting;
+          final failed = _wordByWord && snapshot.hasError;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  FilterChip(
+                    avatar: Icon(
+                      Icons.text_fields_rounded,
+                      size: 18.sp,
+                      color: _wordByWord ? Colors.white : null,
+                    ),
+                    // White on the selected (dark) chip, readable in both
+                    // themes.
+                    label: Text(
+                      l10n.translate('quran_word_by_word'),
+                      style: TextStyle(
+                        color: _wordByWord ? Colors.white : null,
+                      ),
+                    ),
+                    selected: _wordByWord,
+                    showCheckmark: false,
+                    onSelected: _setWordByWord,
+                  ),
+                  if (loading) ...[
+                    SizedBox(width: 12.w),
+                    SizedBox.square(
+                      dimension: 18.r,
+                      child: const CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ],
+                ],
+              ),
+              if (failed)
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.translate('quran_word_by_word_error'),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => setState(_loadWords),
+                      child: Text(l10n.retry),
+                    ),
+                  ],
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildTranslationList(
+    List<Ayah> ayahs,
+    Widget header,
+    Map<int, List<QuranWord>>? words, {
+    bool settled = true,
+  }) {
     final headerCount = 1;
     final target = widget.initialAyah;
     if (!_scrolledToInitial &&
+        settled &&
         target != null &&
         target > 1 &&
         target <= ayahs.length) {
@@ -689,16 +850,16 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
                             ),
                       ),
                       SizedBox(height: AppSpacing.vSm),
-                      _buildAyah(context, ayah),
+                      _buildAyah(context, ayah, words?[ayah.number]),
                     ],
                   )
-                  : _buildAyah(context, ayah),
+                  : _buildAyah(context, ayah, words?[ayah.number]),
         );
       },
     );
   }
 
-  Widget _buildAyah(BuildContext context, Ayah ayah) {
+  Widget _buildAyah(BuildContext context, Ayah ayah, List<QuranWord>? words) {
     final l10n = context.l10n;
     final audioService = sl<AudioService>();
     final ayahMediaId = 'ayah_${_surahNo(ayah)}_${ayah.numberInSurah}';
@@ -836,6 +997,15 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
                 },
               ),
               IconButton(
+                tooltip: l10n.translate('quran_tafsir'),
+                onPressed: () => _openTafsir(ayah),
+                icon: Icon(
+                  Icons.auto_stories_outlined,
+                  color: AppColors.textSecondary,
+                  size: 22.sp,
+                ),
+              ),
+              IconButton(
                 tooltip: l10n.share,
                 onPressed: () => _share(ayah),
                 icon: Icon(
@@ -851,11 +1021,22 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
           BlocBuilder<SettingsBloc, SettingsState>(
             buildWhen: (p, c) => p.quranFontSize != c.quranFontSize,
             builder:
-                (context, settingsState) => ArabicText(
-                  ayah.text,
-                  fontSize: settingsState.quranFontSize.sp,
-                  height: 2.2,
-                ),
+                (context, settingsState) =>
+                    words != null && words.isNotEmpty
+                        ? WordByWordView(
+                          words: words,
+                          // A little smaller than running text: each word
+                          // sits in its own cell.
+                          fontSize: settingsState.quranFontSize.sp * 0.85,
+                          meaningIsLtr: isLtrLanguage(
+                            WordByWordRepository.languageFor(lang),
+                          ),
+                        )
+                        : ArabicText(
+                          ayah.text,
+                          fontSize: settingsState.quranFontSize.sp,
+                          height: 2.2,
+                        ),
           ),
           if ((ayah.translation ?? '').isNotEmpty) ...[
             SizedBox(height: AppSpacing.vMd),

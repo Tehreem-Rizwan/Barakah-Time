@@ -20,10 +20,10 @@ import '../blocs/prayer_bloc.dart';
 import '../blocs/pulse_bloc.dart';
 import '../widgets/widgets.dart';
 import 'duas_page.dart';
+import 'hadith_pages.dart';
 import 'hijri_label.dart';
 import 'islamic_calendar_page.dart';
 import 'main_navigation_scope.dart';
-import 'names_all_page.dart';
 import 'prayer_times_page.dart';
 import 'profile_page.dart' show ProfilePage, UserAvatar;
 import 'pulse_page.dart';
@@ -465,7 +465,7 @@ enum HomeQuickAction {
   quran,
   tasbeeh,
   duas,
-  names,
+  hadith,
   calendar,
   more,
 }
@@ -480,7 +480,7 @@ class HomeQuickActions extends StatelessWidget {
     HomeQuickAction.quran => Icons.menu_book_rounded,
     HomeQuickAction.tasbeeh => Icons.blur_circular_rounded,
     HomeQuickAction.duas => Icons.volunteer_activism_outlined,
-    HomeQuickAction.names => Icons.auto_awesome,
+    HomeQuickAction.hadith => Icons.import_contacts_rounded,
     HomeQuickAction.calendar => Icons.calendar_month_outlined,
     HomeQuickAction.more => Icons.apps_rounded,
   };
@@ -492,7 +492,7 @@ class HomeQuickActions extends StatelessWidget {
         HomeQuickAction.quran => l10n.quran,
         HomeQuickAction.tasbeeh => l10n.tasbeeh_short,
         HomeQuickAction.duas => l10n.duas_short,
-        HomeQuickAction.names => l10n.names_99_short,
+        HomeQuickAction.hadith => l10n.translate('hadith_short'),
         HomeQuickAction.calendar => l10n.calendar_short,
         HomeQuickAction.more => l10n.more,
       };
@@ -515,8 +515,8 @@ class HomeQuickActions extends StatelessWidget {
         push(const TasbeehPage());
       case HomeQuickAction.duas:
         push(const DuasPage());
-      case HomeQuickAction.names:
-        push(const NamesOfAllahPage());
+      case HomeQuickAction.hadith:
+        push(const HadithBooksPage());
       case HomeQuickAction.calendar:
         push(const IslamicCalendarPage());
       case HomeQuickAction.more:

@@ -69,8 +69,11 @@
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
             android:exported="false" />
+        <!-- Boot / app-update: drops reminders whose time already passed,
+             then lets the plugin re-schedule the rest (otherwise every missed
+             adhan fires at once). Wraps ScheduledNotificationBootReceiver. -->
         <receiver
-            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:name=".StaleReminderBootReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

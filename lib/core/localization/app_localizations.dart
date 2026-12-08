@@ -680,6 +680,41 @@ class AppLocalizations {
       'kahf_reminder_body': 'Remember to read Surah Al-Kahf today',
       'playback_speed': 'Playback speed',
       'mushaf': 'Mushaf',
+      'quran_word_by_word': 'Word by word',
+      'quran_word_by_word_error':
+          'Couldn\'t load word meanings. Connect to the internet once to download them.',
+      'quran_translator': 'Translator',
+      'quran_translator_note':
+          'The first one works offline; others download once per surah.',
+      'quran_tafsir': 'Tafsir',
+      'quran_tafsir_error':
+          'Couldn\'t load the tafsir. Connect to the internet once to download it.',
+      'quran_tafsir_empty':
+          'This ayah is explained together with the ayah before it.',
+      'quran_search': 'Search the Quran',
+      'quran_search_hint': 'Arabic, Urdu or English word',
+      'quran_search_intro':
+          'Type a word to find every ayah that contains it. Works offline.',
+      'quran_search_none': 'No ayah found. Try another word or spelling.',
+      'quran_search_count_one': 'One ayah found',
+      'quran_search_count': '{n} ayahs found',
+      'quran_search_count_capped':
+          'First {n} ayahs. Add a word to narrow down.',
+      'hadith_title': 'Hadith',
+      'hadith_short': 'Hadith',
+      'hadith_tool_subtitle': 'Bukhari, Muslim & more',
+      'hadith_intro':
+          'The six major collections and more, in Arabic with translation. Each chapter downloads once, then works offline.',
+      'hadith_book_meta': '{chapters} chapters · {hadiths} hadith',
+      'hadith_english_only': 'Translation in English only',
+      'hadith_search_chapters': 'Search chapters by name or number',
+      'hadith_no_chapters': 'No chapter matches.',
+      'hadith_count': '{n} hadith',
+      'hadith_number': 'Hadith',
+      'hadith_copy': 'Copy',
+      'hadith_copied': 'Hadith copied',
+      'hadith_load_error':
+          'Couldn\'t load this chapter. Connect to the internet once to download it.',
       'page_n': 'Page {n}',
       'juz_n': 'Juz {n}',
       'mushaf_tap_hint': 'Tap an ayah to see its translation, play or save it',
@@ -1453,6 +1488,39 @@ class AppLocalizations {
       'kahf_reminder_body': 'لا تنس قراءة سورة الكهف اليوم',
       'playback_speed': 'سرعة التشغيل',
       'mushaf': 'المصحف',
+      'quran_word_by_word': 'كلمة بكلمة',
+      'quran_word_by_word_error':
+          'تعذّر تحميل معاني الكلمات. اتصل بالإنترنت مرة واحدة لتنزيلها.',
+      'quran_translator': 'المترجم',
+      'quran_translator_note':
+          'الأول يعمل دون إنترنت، والبقية تُنزَّل مرة لكل سورة.',
+      'quran_tafsir': 'التفسير',
+      'quran_tafsir_error':
+          'تعذّر تحميل التفسير. اتصل بالإنترنت مرة واحدة لتنزيله.',
+      'quran_tafsir_empty': 'هذه الآية مفسَّرة مع الآية التي قبلها.',
+      'quran_search': 'البحث في القرآن',
+      'quran_search_hint': 'كلمة بالعربية أو الأردية أو الإنجليزية',
+      'quran_search_intro':
+          'اكتب كلمة للعثور على كل آية تحتويها. يعمل دون إنترنت.',
+      'quran_search_none': 'لم يُعثر على آية. جرّب كلمة أو تهجئة أخرى.',
+      'quran_search_count_one': 'عُثر على آية واحدة',
+      'quran_search_count': 'عُثر على {n} آية',
+      'quran_search_count_capped': 'أول {n} آية. أضف كلمة لتضييق البحث.',
+      'hadith_title': 'الحديث',
+      'hadith_short': 'الحديث',
+      'hadith_tool_subtitle': 'البخاري ومسلم وغيرهما',
+      'hadith_intro':
+          'الكتب الستة وغيرها بالعربية مع الترجمة. يُنزَّل كل باب مرة واحدة ثم يعمل دون إنترنت.',
+      'hadith_book_meta': '{chapters} بابًا · {hadiths} حديثًا',
+      'hadith_english_only': 'الترجمة بالإنجليزية فقط',
+      'hadith_search_chapters': 'ابحث في الأبواب بالاسم أو الرقم',
+      'hadith_no_chapters': 'لا يوجد باب مطابق.',
+      'hadith_count': '{n} حديثًا',
+      'hadith_number': 'حديث',
+      'hadith_copy': 'نسخ',
+      'hadith_copied': 'تم نسخ الحديث',
+      'hadith_load_error':
+          'تعذّر تحميل هذا الباب. اتصل بالإنترنت مرة واحدة لتنزيله.',
       'page_n': 'صفحة {n}',
       'juz_n': 'الجزء {n}',
       'mushaf_tap_hint': 'اضغط على آية لعرض ترجمتها أو تشغيلها أو حفظها',
@@ -2235,6 +2303,39 @@ class AppLocalizations {
       'kahf_reminder_body': 'امروز خواندن سوره کهف را فراموش نکنید',
       'playback_speed': 'سرعت پخش',
       'mushaf': 'مصحف',
+      'quran_word_by_word': 'کلمه به کلمه',
+      'quran_word_by_word_error':
+          'معانی کلمات بارگیری نشد. یک بار به اینترنت وصل شوید تا دانلود شوند.',
+      'quran_translator': 'مترجم',
+      'quran_translator_note':
+          'اولی بدون اینترنت کار می‌کند؛ بقیه برای هر سوره یک بار دانلود می‌شوند.',
+      'quran_tafsir': 'تفسیر',
+      'quran_tafsir_error': 'تفسیر بارگیری نشد. یک بار به اینترنت وصل شوید.',
+      'quran_tafsir_empty': 'این آیه همراه با آیهٔ قبل تفسیر شده است.',
+      'quran_search': 'جستجو در قرآن',
+      'quran_search_hint': 'کلمه‌ای به عربی، اردو یا انگلیسی',
+      'quran_search_intro':
+          'کلمه‌ای بنویسید تا همهٔ آیه‌های دارای آن پیدا شوند. بدون اینترنت کار می‌کند.',
+      'quran_search_none':
+          'آیه‌ای پیدا نشد. کلمه یا املای دیگری را امتحان کنید.',
+      'quran_search_count_one': 'یک آیه پیدا شد',
+      'quran_search_count': '{n} آیه پیدا شد',
+      'quran_search_count_capped':
+          '{n} آیهٔ نخست. برای محدود کردن کلمه‌ای اضافه کنید.',
+      'hadith_title': 'حدیث',
+      'hadith_short': 'حدیث',
+      'hadith_tool_subtitle': 'بخاری، مسلم و دیگر',
+      'hadith_intro':
+          'کتب ستّه و بیشتر، به عربی با ترجمه. هر باب یک بار دانلود می‌شود و سپس بدون اینترنت کار می‌کند.',
+      'hadith_book_meta': '{chapters} باب · {hadiths} حدیث',
+      'hadith_english_only': 'ترجمه فقط به انگلیسی',
+      'hadith_search_chapters': 'جستجوی باب با نام یا شماره',
+      'hadith_no_chapters': 'بابی پیدا نشد.',
+      'hadith_count': '{n} حدیث',
+      'hadith_number': 'حدیث',
+      'hadith_copy': 'کپی',
+      'hadith_copied': 'حدیث کپی شد',
+      'hadith_load_error': 'این باب بارگیری نشد. یک بار به اینترنت وصل شوید.',
       'page_n': 'صفحه {n}',
       'juz_n': 'جزء {n}',
       'mushaf_tap_hint':
@@ -3020,6 +3121,40 @@ class AppLocalizations {
       'kahf_reminder_body': 'آج سورہ کہف پڑھنا نہ بھولیں',
       'playback_speed': 'آواز کی رفتار',
       'mushaf': 'مصحف',
+      'quran_word_by_word': 'لفظی ترجمہ',
+      'quran_word_by_word_error':
+          'الفاظ کے معانی لوڈ نہیں ہو سکے۔ انہیں ڈاؤن لوڈ کرنے کے لیے ایک بار انٹرنیٹ سے جڑیں۔',
+      'quran_translator': 'مترجم',
+      'quran_translator_note':
+          'پہلا بغیر انٹرنیٹ چلتا ہے؛ باقی ہر سورت کے لیے ایک بار ڈاؤن لوڈ ہوتے ہیں۔',
+      'quran_tafsir': 'تفسیر',
+      'quran_tafsir_error':
+          'تفسیر لوڈ نہیں ہو سکی۔ ڈاؤن لوڈ کے لیے ایک بار انٹرنیٹ سے جڑیں۔',
+      'quran_tafsir_empty': 'اس آیت کی تفسیر پچھلی آیت کے ساتھ بیان ہوئی ہے۔',
+      'quran_search': 'قرآن میں تلاش',
+      'quran_search_hint': 'عربی، اردو یا انگریزی لفظ',
+      'quran_search_intro':
+          'کوئی لفظ لکھیں، وہ تمام آیات مل جائیں گی جن میں یہ ہے۔ بغیر انٹرنیٹ چلتا ہے۔',
+      'quran_search_none': 'کوئی آیت نہیں ملی۔ کوئی اور لفظ یا ہجے آزمائیں۔',
+      'quran_search_count_one': 'ایک آیت ملی',
+      'quran_search_count': '{n} آیات ملیں',
+      'quran_search_count_capped':
+          'پہلی {n} آیات۔ تلاش محدود کرنے کے لیے ایک اور لفظ لکھیں۔',
+      'hadith_title': 'حدیث',
+      'hadith_short': 'حدیث',
+      'hadith_tool_subtitle': 'بخاری، مسلم اور مزید',
+      'hadith_intro':
+          'صحاح ستہ اور مزید کتب، عربی متن اور ترجمے کے ساتھ۔ ہر باب ایک بار ڈاؤن لوڈ ہوتا ہے، پھر بغیر انٹرنیٹ چلتا ہے۔',
+      'hadith_book_meta': '{chapters} ابواب · {hadiths} احادیث',
+      'hadith_english_only': 'ترجمہ صرف انگریزی میں',
+      'hadith_search_chapters': 'باب کا نام یا نمبر تلاش کریں',
+      'hadith_no_chapters': 'کوئی باب نہیں ملا۔',
+      'hadith_count': '{n} احادیث',
+      'hadith_number': 'حدیث',
+      'hadith_copy': 'کاپی',
+      'hadith_copied': 'حدیث کاپی ہو گئی',
+      'hadith_load_error':
+          'یہ باب لوڈ نہیں ہو سکا۔ ڈاؤن لوڈ کے لیے ایک بار انٹرنیٹ سے جڑیں۔',
       'page_n': 'صفحہ {n}',
       'juz_n': 'پارہ {n}',
       'mushaf_tap_hint':
@@ -3813,6 +3948,41 @@ class AppLocalizations {
       'kahf_reminder_body': 'Bugün Kehf Suresi\'ni okumayı unutmayın',
       'playback_speed': 'Oynatma hızı',
       'mushaf': 'Mushaf',
+      'quran_word_by_word': 'Kelime kelime',
+      'quran_word_by_word_error':
+          'Kelime anlamları yüklenemedi. İndirmek için bir kez internete bağlanın.',
+      'quran_translator': 'Mütercim',
+      'quran_translator_note':
+          'İlki çevrimdışı çalışır; diğerleri her sure için bir kez indirilir.',
+      'quran_tafsir': 'Tefsir',
+      'quran_tafsir_error':
+          'Tefsir yüklenemedi. İndirmek için bir kez internete bağlanın.',
+      'quran_tafsir_empty': 'Bu ayet, önceki ayetle birlikte açıklanmıştır.',
+      'quran_search': 'Kur’an’da ara',
+      'quran_search_hint': 'Arapça, Urduca veya İngilizce kelime',
+      'quran_search_intro':
+          'Bir kelime yazın, onu içeren tüm ayetleri bulun. Çevrimdışı çalışır.',
+      'quran_search_none':
+          'Ayet bulunamadı. Başka bir kelime veya yazım deneyin.',
+      'quran_search_count_one': '1 ayet bulundu',
+      'quran_search_count': '{n} ayet bulundu',
+      'quran_search_count_capped':
+          'İlk {n} ayet. Daraltmak için bir kelime ekleyin.',
+      'hadith_title': 'Hadis',
+      'hadith_short': 'Hadis',
+      'hadith_tool_subtitle': 'Buhârî, Müslim ve dahası',
+      'hadith_intro':
+          'Kütüb-i Sitte ve dahası, Arapça ve tercümesiyle. Her bölüm bir kez indirilir, sonra çevrimdışı çalışır.',
+      'hadith_book_meta': '{chapters} bölüm · {hadiths} hadis',
+      'hadith_english_only': 'Tercüme yalnızca İngilizce',
+      'hadith_search_chapters': 'Bölümleri ada veya numaraya göre ara',
+      'hadith_no_chapters': 'Eşleşen bölüm yok.',
+      'hadith_count': '{n} hadis',
+      'hadith_number': 'Hadis',
+      'hadith_copy': 'Kopyala',
+      'hadith_copied': 'Hadis kopyalandı',
+      'hadith_load_error':
+          'Bu bölüm yüklenemedi. İndirmek için bir kez internete bağlanın.',
       'page_n': 'Sayfa {n}',
       'juz_n': 'Cüz {n}',
       'mushaf_tap_hint':

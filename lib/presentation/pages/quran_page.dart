@@ -5,10 +5,12 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/utils/arabic_text.dart' as arabic_utils;
 import '../../domain/entities/surah.dart';
+import '../../data/repositories/quran_repository.dart';
 import '../blocs/quran_bloc.dart';
 import '../widgets/widgets.dart';
 import '../../core/constants/quran_meta.dart';
 import '../../core/utils/quran_marks.dart';
+import 'quran_search_page.dart';
 import 'surah_detail_page.dart';
 
 /// Filters [surahs] by Arabic name, English name, English meaning or number.
@@ -92,7 +94,12 @@ class _QuranPageState extends State<QuranPage> {
       builder:
           (sheet) => SafeArea(
             child: RadioGroup<String>(
-              groupValue: chosen ?? '',
+              // '' is "Same as app language"; nothing chosen yet is Urdu.
+              groupValue: switch (chosen) {
+                null => QuranBloc.defaultTranslationLanguage,
+                QuranBloc.sameAsApp => '',
+                final code => code,
+              },
               onChanged: (v) => Navigator.of(sheet).pop(v),
               child: SingleChildScrollView(
                 child: Column(
@@ -115,6 +122,7 @@ class _QuranPageState extends State<QuranPage> {
                     ),
                     for (final e in _translationLanguages.entries)
                       RadioListTile<String>(value: e.key, title: Text(e.value)),
+                    ..._translatorTiles(sheet, bloc),
                     SizedBox(height: 8.h),
                   ],
                 ),
@@ -123,7 +131,44 @@ class _QuranPageState extends State<QuranPage> {
           ),
     );
     if (result == null) return;
+    if (result.startsWith(_translatorPrefix)) {
+      bloc.add(
+        SetTranslationEdition(result.substring(_translatorPrefix.length)),
+      );
+      return;
+    }
     bloc.add(SetTranslationLanguage(result.isEmpty ? null : result));
+  }
+
+  static const _translatorPrefix = 'edition:';
+
+  /// Translators of the current translation language (Urdu, English), as
+  /// a second list in the sheet. Picking one pops `edition:<id>`.
+  List<Widget> _translatorTiles(BuildContext sheet, QuranBloc bloc) {
+    final options = QuranRepository.translators[bloc.translationLanguage];
+    if (options == null || options.length < 2) return const [];
+    final current = bloc.translationEdition;
+    return [
+      const Divider(),
+      ListTile(
+        title: Text(
+          sheet.l10n.translate('quran_translator'),
+          style: Theme.of(sheet).textTheme.titleMedium,
+        ),
+        subtitle: Text(sheet.l10n.translate('quran_translator_note')),
+      ),
+      for (final (id, name) in options)
+        ListTile(
+          leading: Icon(
+            id == current
+                ? Icons.radio_button_checked
+                : Icons.radio_button_unchecked,
+            color: id == current ? Theme.of(sheet).colorScheme.primary : null,
+          ),
+          title: Text(name),
+          onTap: () => Navigator.of(sheet).pop('$_translatorPrefix$id'),
+        ),
+    ];
   }
 
   @override
@@ -132,6 +177,15 @@ class _QuranPageState extends State<QuranPage> {
     return AppScaffold(
       title: l10n.quran,
       actions: [
+        IconButton(
+          tooltip: l10n.translate('quran_search'),
+          icon: const Icon(Icons.manage_search_rounded),
+          onPressed:
+              () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const QuranSearchPage()),
+              ),
+        ),
         IconButton(
           tooltip: l10n.translate('quran_translation_language'),
           icon: const Icon(Icons.translate_rounded),

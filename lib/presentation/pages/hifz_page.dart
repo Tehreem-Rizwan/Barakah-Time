@@ -710,22 +710,21 @@ class _HifzPageState extends State<HifzPage> {
         ),
         SizedBox(height: AppSpacing.vMd),
         if (!test.revealed)
-          Row(
+          // Stacked, full width: side by side the labels were cut off
+          // ("One more w…") on phone widths.
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: SecondaryButton(
-                  label: l10n.hifz_next_word,
-                  icon: Icons.add_rounded,
-                  onPressed: () => setState(() => test.hint(words.length)),
-                ),
+              PrimaryButton(
+                label: l10n.hifz_reveal,
+                icon: Icons.visibility_outlined,
+                onPressed: () => setState(test.reveal),
               ),
-              SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: PrimaryButton(
-                  label: l10n.hifz_reveal,
-                  icon: Icons.visibility_outlined,
-                  onPressed: () => setState(test.reveal),
-                ),
+              SizedBox(height: AppSpacing.vSm),
+              SecondaryButton(
+                label: l10n.hifz_next_word,
+                icon: Icons.add_rounded,
+                onPressed: () => setState(() => test.hint(words.length)),
               ),
             ],
           )

@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../core/localization/app_localizations.dart';
 import '../widgets/widgets.dart';
 import 'duas_page.dart';
+import 'hadith_pages.dart';
 import 'hajj_guide_page.dart';
 import 'hijri_label.dart';
 import 'islamic_calendar_page.dart';
@@ -74,6 +75,12 @@ class ToolsGridPage extends StatelessWidget {
         label: l10n.quran,
         page: (_) => const QuranPage(),
         tab: MainTab.quran,
+      ),
+      _Tool(
+        icon: Icons.import_contacts_rounded,
+        label: l10n.translate('hadith_title'),
+        subtitle: l10n.translate('hadith_tool_subtitle'),
+        page: (_) => const HadithBooksPage(),
       ),
       _Tool(
         icon: Icons.blur_circular_rounded,

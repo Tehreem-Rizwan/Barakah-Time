@@ -120,6 +120,42 @@ class QuranRepository {
     }
   }
 
+  /// Translators to choose from, per translation language (first = the
+  /// bundled, offline default). Others download per surah on first use.
+  static const Map<String, List<(String, String)>> translators = {
+    'ur': [
+      ('ur.jalandhry', 'فتح محمد جالندھری'),
+      ('ur.kanzuliman', 'احمد رضا خان (کنز الایمان)'),
+      ('ur.maududi', 'ابوالاعلیٰ مودودی (تفہیم القرآن)'),
+      ('ur.qadri', 'طاہر القادری (عرفان القرآن)'),
+      ('ur.junagarhi', 'محمد جوناگڑھی'),
+      ('ur.ahmedali', 'احمد علی'),
+      ('ur.jawadi', 'علامہ ذیشان حیدر جوادی'),
+      ('ur.najafi', 'محمد حسین نجفی'),
+    ],
+    'en': [
+      ('en.sahih', 'Saheeh International'),
+      ('en.hilali', 'Hilali & Muhsin Khan'),
+      ('en.yusufali', 'Abdullah Yusuf Ali'),
+      ('en.pickthall', 'Marmaduke Pickthall'),
+      ('en.maududi', 'Abul Ala Maududi'),
+      ('en.ahmedraza', 'Ahmed Raza Khan'),
+      ('en.itani', 'Clear Quran (Talal Itani)'),
+      ('en.wahiduddin', 'Wahiduddin Khan'),
+    ],
+  };
+
+  /// Whether [edition] is one of [translators] (or a language default).
+  static bool isKnownEdition(String edition) =>
+      translators.values.any((l) => l.any((t) => t.$1 == edition)) ||
+      const [
+        'tr',
+        'fa',
+        'ar',
+        'ur',
+        'en',
+      ].any((l) => translationEditionFor(l) == edition);
+
   final http.Client _client;
   final QuranCache _cache;
 

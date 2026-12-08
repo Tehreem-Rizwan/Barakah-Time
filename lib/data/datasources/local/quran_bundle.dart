@@ -67,6 +67,17 @@ class QuranBundle {
         return data is List && data.length == 6236 ? data : null;
       }();
 
+  /// All 6236 ayah texts of [edition] (Arabic or a bundled translation),
+  /// in order, or null when it isn't bundled. Used by Quran search.
+  Future<List<String>?> texts(String edition) async {
+    if (edition == arabicEdition) {
+      final rows = (await _quranData())?['ayahs'] as List?;
+      return rows?.map((r) => (r as List)[0] as String).toList();
+    }
+    if (!editions.contains(edition)) return null;
+    return (await _translation(edition))?.cast<String>();
+  }
+
   /// The 114 surah headers (`/surah`), or null.
   Future<List?> surahList() async => (await _quranData())?['surahs'] as List?;
 
@@ -97,7 +108,7 @@ class QuranBundle {
     if (quran == null) return null;
     final surahs = quran['surahs'] as List;
     Map<String, dynamic> base(int n) {
-      final (surah, inSurah) = _locate(n);
+      final (surah, inSurah) = locate(n);
       return {
         'number': n,
         'numberInSurah': inSurah,
@@ -146,7 +157,8 @@ class QuranBundle {
     return (from, QuranMarks.globalAyah(ns, na) - 1);
   }
 
-  static (int, int) _locate(int global) {
+  /// (surah, ayah in surah) of global ayah [global] (1..6236).
+  static (int, int) locate(int global) {
     var surah = 1;
     while (surah < 114 && QuranMarks.globalAyah(surah + 1, 1) <= global) {
       surah++;
