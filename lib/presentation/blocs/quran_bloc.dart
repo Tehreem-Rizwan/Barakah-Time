@@ -23,11 +23,17 @@ class ChangeQuranLanguage extends QuranEvent {
 }
 
 /// The user's own choice of translation language, independent of the app
-/// language (e.g. English app, Urdu Quran translation). null = follow the
-/// app language.
+/// language. null = "Same as app language" (stored as [QuranBloc.sameAsApp];
+/// with no choice at all the translation is Urdu).
 class SetTranslationLanguage extends QuranEvent {
   final String? languageCode;
   SetTranslationLanguage(this.languageCode);
+}
+
+/// The user's translator (an edition such as `ur.maududi`) for its language.
+class SetTranslationEdition extends QuranEvent {
+  final String edition;
+  SetTranslationEdition(this.edition);
 }
 
 // States
@@ -76,17 +82,41 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
 
   String _appLanguage = 'en';
 
-  /// Translation language chosen by the user, or null (follows the app).
+  /// Translation shown until the user picks one: Urdu, whatever the app
+  /// language (tester feedback: most readers want the Urdu translation and
+  /// had to switch the whole app to Urdu to get it).
+  static const defaultTranslationLanguage = 'ur';
+
+  /// Stored for "Same as app language".
+  static const sameAsApp = 'app';
+
+  /// Raw stored choice: null (never chosen, Urdu), [sameAsApp], or a code.
   String? get chosenTranslationLanguage => prefs?.getString(translationLangKey);
 
   /// Language actually used for the translation.
-  String get translationLanguage => chosenTranslationLanguage ?? _appLanguage;
+  String get translationLanguage => switch (chosenTranslationLanguage) {
+    null => defaultTranslationLanguage,
+    sameAsApp => _appLanguage,
+    final code => code,
+  };
+
+  /// Chosen translator; used while its language is the translation language.
+  static const translationEditionKey = 'quran_translation_edition';
+  String? get chosenEdition => prefs?.getString(translationEditionKey);
 
   void _updateEdition() {
-    _edition = QuranRepository.translationEditionFor(translationLanguage);
+    final lang = translationLanguage;
+    final chosen = chosenEdition;
+    _edition =
+        chosen != null &&
+                chosen.split('.').first == lang &&
+                QuranRepository.isKnownEdition(chosen)
+            ? chosen
+            : QuranRepository.translationEditionFor(lang);
   }
 
   QuranBloc(this.repository, {this.prefs}) : super(QuranInitial()) {
+    _updateEdition();
     on<LoadSurahs>((event, emit) async {
       if (event.languageCode != null) {
         _appLanguage = event.languageCode!;
@@ -126,13 +156,26 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
       }
     });
 
-    on<SetTranslationLanguage>((event, emit) async {
-      final code = event.languageCode;
-      if (code == null) {
-        await prefs?.remove(translationLangKey);
-      } else {
-        await prefs?.setString(translationLangKey, code);
+    on<SetTranslationEdition>((event, emit) async {
+      await prefs?.setString(translationEditionKey, event.edition);
+      // Picking a translator also picks its language.
+      await prefs?.setString(
+        translationLangKey,
+        event.edition.split('.').first,
+      );
+      _updateEdition();
+      final current = state;
+      if (current is QuranLoaded) {
+        emit(QuranLoaded(current.surahs, translationEdition: _edition));
       }
+    });
+
+    on<SetTranslationLanguage>((event, emit) async {
+      // null = "Same as app language" (stored, so it isn't the Urdu default).
+      await prefs?.setString(
+        translationLangKey,
+        event.languageCode ?? sameAsApp,
+      );
       _updateEdition();
       final current = state;
       if (current is QuranLoaded) {

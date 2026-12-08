@@ -23,6 +23,14 @@ import 'package:barakah_time/core/services/supabase_service.dart';
 import 'package:barakah_time/data/repositories/qaza_repository.dart';
 import 'package:barakah_time/data/repositories/quran_repository.dart';
 import 'package:barakah_time/data/repositories/tasbeeh_repository.dart';
+import 'package:barakah_time/core/constants/hadith_books.dart';
+import 'package:barakah_time/data/datasources/local/quran_bundle.dart';
+import 'package:barakah_time/data/repositories/hadith_repository.dart';
+import 'package:barakah_time/data/repositories/quran_search.dart';
+import 'package:barakah_time/data/repositories/tafsir_repository.dart';
+import 'package:barakah_time/data/repositories/word_by_word_repository.dart';
+import 'package:barakah_time/presentation/pages/hadith_pages.dart';
+import 'package:barakah_time/presentation/pages/quran_search_page.dart';
 import 'package:barakah_time/domain/entities/ayah.dart';
 import 'package:barakah_time/domain/entities/prayer_times.dart';
 import 'package:barakah_time/domain/entities/saved_verse.dart';
@@ -353,6 +361,87 @@ class _SignedInAuthBloc extends AuthBloc {
   }
 }
 
+/// Word-by-word meanings for every ayah (long Urdu meanings on purpose).
+class _FakeWordByWord extends WordByWordRepository {
+  static final Map<int, List<QuranWord>> _all = {
+    for (var n = 1; n <= 6236; n++)
+      n: const [
+        QuranWord('بِسْمِ', 'ساتھ نام'),
+        QuranWord('ٱللَّهِ', 'اللہ کے'),
+        QuranWord('ٱلرَّحْمَٰنِ', 'جو بے حد مہربان ہے'),
+        QuranWord('ٱلرَّحِيمِ', 'بار بار رحم فرمانے والا ہے'),
+      ],
+  };
+  @override
+  Future<Map<int, List<QuranWord>>> surah(int number, String language) async =>
+      _all;
+  @override
+  Future<Map<int, List<QuranWord>>> juz(int number, String language) async =>
+      _all;
+}
+
+class _FakeTafsir extends TafsirRepository {
+  @override
+  Future<String> tafsir(int tafsirId, int surah, int ayah) async => List.filled(
+    12,
+    'اس سورت کا نام سورۂ فاتحہ ہے۔ فاتحہ کہتے ہیں شروع کرنے والی کو، '
+    'چونکہ قرآن کریم میں سب سے پہلے یہی سورت لکھی گئی ہے۔',
+  ).join('\n\n');
+}
+
+class _FakeHadith extends HadithRepository {
+  @override
+  Future<List<Hadith>> section(
+    HadithBook book,
+    int section,
+    String preferred,
+  ) async => [
+    for (var i = 1; i <= 3; i++)
+      Hadith(
+        number: i,
+        arabic:
+            'حَدَّثَنَا الْحُمَيْدِيُّ عَبْدُ اللَّهِ بْنُ الزُّبَيْرِ قَالَ '
+            'حَدَّثَنَا سُفْيَانُ قَالَ حَدَّثَنَا يَحْيَى بْنُ سَعِيدٍ الْأَنْصَارِيُّ',
+        translation:
+            'ہم کو حمیدی نے یہ حدیث بیان کی، انہوں نے کہا کہ ہم کو سفیان نے یہ '
+            'حدیث بیان کی، وہ کہتے ہیں ہم کو یحییٰ بن سعید انصاری نے یہ حدیث '
+            'بیان کی۔',
+        grades: const [
+          'Ahmad Muhammad Shakir: Sahih',
+          'Al-Albani: Sahih',
+          'Zubair Ali Zai: Sahih - Bukhari And Muslim',
+        ],
+      ),
+  ];
+}
+
+/// Fixed hits (the real search is covered in islamic_library_test.dart).
+class _FakeSearch extends QuranSearch {
+  _FakeSearch() : super(QuranBundle());
+  @override
+  Future<List<QuranSearchHit>> search(
+    String query,
+    List<String> editions,
+  ) async => const [
+    QuranSearchHit(
+      1,
+      QuranBundle.arabicEdition,
+      'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+    ),
+    QuranSearchHit(
+      2,
+      'ur.jalandhry',
+      'سب طرح کی تعریف خدا ہی کو (سزاوار) ہے جو تمام مخلوقات کا پروردگار ہے',
+    ),
+    QuranSearchHit(
+      262,
+      'en.sahih',
+      'Allah - there is no deity except Him, the Ever-Living, the Sustainer '
+          'of [all] existence. Neither drowsiness overtakes Him nor sleep.',
+    ),
+  ];
+}
+
 class _Screen {
   const _Screen(
     this.name,
@@ -381,6 +470,10 @@ Future<void> _registerServices() async {
   sl.registerSingleton<RamadanService>(RamadanService(_prefs));
   sl.registerSingleton<QazaRepository>(QazaRepository(_prefs));
   sl.registerSingleton<QuranRepository>(_FakeQuranRepository());
+  sl.registerSingleton<WordByWordRepository>(_FakeWordByWord());
+  sl.registerSingleton<TafsirRepository>(_FakeTafsir());
+  sl.registerSingleton<HadithRepository>(_FakeHadith());
+  sl.registerSingleton<QuranSearch>(_FakeSearch());
   sl.registerSingleton<AudioService>(_FakeAudio());
   sl.registerSingleton<LocationService>(LocationService());
   sl.registerSingleton<AdhanService>(AdhanService());
@@ -849,6 +942,66 @@ final _screens = <_Screen>[
   _Screen('ActivityHistory', () => const ActivityHistoryPage()),
   _Screen('Quran', () => const QuranPage()),
   _Screen('SurahDetail', () => SurahDetailPage(surah: _surahs[1])),
+  _Screen(
+    'SurahDetail(word by word + tafsir)',
+    () => SurahDetailPage(surah: _surahs[1]),
+    interact: (tester, ctx, l10n) async {
+      ctx.step = 'word by word on';
+      await _tap(tester, find.text(l10n.translate('quran_word_by_word')));
+      expect(find.text('جو بے حد مہربان ہے'), findsWidgets);
+      await _scrollAll(tester, ctx, 'word by word');
+      ctx.step = 'tafsir sheet';
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 4000));
+      await tester.pump(const Duration(milliseconds: 200));
+      await _tap(tester, find.byTooltip(l10n.translate('quran_tafsir')).first);
+      expect(find.textContaining('سورۂ فاتحہ'), findsOneWidget);
+      await _scrollAll(tester, ctx, 'tafsir');
+    },
+  ),
+  _Screen(
+    'Quran(translator sheet)',
+    () => const QuranPage(),
+    interact: (tester, ctx, l10n) async {
+      ctx.step = 'translation sheet';
+      await _tap(
+        tester,
+        find.byTooltip(l10n.translate('quran_translation_language')),
+      );
+      expect(find.text(l10n.translate('quran_translator')), findsOneWidget);
+      await _scrollAll(tester, ctx, 'translation sheet');
+    },
+  ),
+  _Screen(
+    'QuranSearch',
+    () => const QuranSearchPage(),
+    interact: (tester, ctx, l10n) async {
+      ctx.step = 'search';
+      await tester.enterText(find.byType(TextField), 'رحمن');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(AppCard), findsWidgets);
+      await _scrollAll(tester, ctx, 'results');
+    },
+  ),
+  _Screen('HadithBooks', () => const HadithBooksPage()),
+  _Screen(
+    'HadithChapters',
+    () => HadithChaptersPage(book: kHadithBooks.first),
+    interact: (tester, ctx, l10n) async {
+      await _scrollAll(tester, ctx, 'chapters');
+      ctx.step = 'filter';
+      await tester.enterText(find.byType(TextField), 'prayer');
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.textContaining('Prayer'), findsWidgets);
+    },
+  ),
+  _Screen(
+    'HadithChapter',
+    () => HadithChapterPage(
+      book: kHadithBooks.first,
+      section: kHadithBooks.first.sections.first,
+    ),
+  ),
   _Screen(
     'SurahDetail(mushaf)',
     () => SurahDetailPage(surah: _surahs[1]),

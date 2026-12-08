@@ -24,6 +24,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/repositories/prayer_repository_impl.dart';
 import '../data/datasources/local/quran_bundle.dart';
 import '../data/repositories/quran_repository.dart';
+import '../data/repositories/word_by_word_repository.dart';
+import '../data/repositories/tafsir_repository.dart';
+import '../data/repositories/quran_search.dart';
+import '../data/repositories/hadith_repository.dart';
 import '../data/repositories/spiritual_pulse_repository_impl.dart';
 import '../domain/repositories/prayer_repository.dart';
 import '../presentation/blocs/prayer_bloc.dart';
@@ -60,7 +64,12 @@ Future<void> init() async {
   sl.registerLazySingleton<SavedVersesRepository>(
     () => SavedVersesRepositoryImpl(sync: sl<UserDataSyncService>()),
   );
-  sl.registerLazySingleton(() => QuranRepository(bundle: QuranBundle()));
+  sl.registerLazySingleton(() => QuranBundle());
+  sl.registerLazySingleton(() => QuranRepository(bundle: sl<QuranBundle>()));
+  sl.registerLazySingleton(() => WordByWordRepository());
+  sl.registerLazySingleton(() => TafsirRepository());
+  sl.registerLazySingleton(() => QuranSearch(sl<QuranBundle>()));
+  sl.registerLazySingleton(() => HadithRepository());
   sl.registerLazySingleton(() => GeomagneticService());
   sl.registerLazySingleton(
     () => QazaRepository(sl(), sync: sl<UserDataSyncService>()),

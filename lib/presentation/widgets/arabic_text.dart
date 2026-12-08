@@ -69,10 +69,9 @@ class ArabicText extends StatelessWidget {
   }
 }
 
-/// Translation / transliteration text. When [isLtr] is true (e.g. an
-/// English translation) the direction is forced to LTR so punctuation and
-/// alignment stay correct even when the app UI is RTL. Otherwise the
-/// ambient direction is used.
+/// Translation / transliteration text, in its own direction whatever the
+/// app UI: LTR when [isLtr] (e.g. English), otherwise RTL (Urdu, Arabic,
+/// Persian), so an Urdu translation in an English app is right-aligned.
 class TranslationText extends StatelessWidget {
   const TranslationText(
     this.text, {
@@ -102,7 +101,7 @@ class TranslationText extends StatelessWidget {
     );
     return Text(
       text,
-      textDirection: isLtr ? TextDirection.ltr : null,
+      textDirection: isLtr ? TextDirection.ltr : TextDirection.rtl,
       textAlign: textAlign,
       maxLines: maxLines,
       overflow: overflow,

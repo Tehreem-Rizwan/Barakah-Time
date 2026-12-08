@@ -24,24 +24,40 @@ void main() {
 
     bloc.add(ChangeQuranLanguage('en'));
     await Future<void>.delayed(Duration.zero);
-    expect(bloc.translationLanguage, 'en');
+    expect(bloc.translationLanguage, 'ur'); // default
 
-    bloc.add(SetTranslationLanguage('ur'));
+    bloc.add(SetTranslationLanguage('fa'));
     await Future<void>.delayed(const Duration(milliseconds: 10));
     expect(
       bloc.translationEdition,
-      QuranRepository.translationEditionFor('ur'),
+      QuranRepository.translationEditionFor('fa'),
     );
 
     // App language changes don't override the user's choice.
     bloc.add(ChangeQuranLanguage('tr'));
     await Future<void>.delayed(Duration.zero);
-    expect(bloc.translationLanguage, 'ur');
+    expect(bloc.translationLanguage, 'fa');
 
     // "Same as app" follows the app again.
     bloc.add(SetTranslationLanguage(null));
     await Future<void>.delayed(const Duration(milliseconds: 10));
     expect(bloc.translationLanguage, 'tr');
+    expect(prefs.getString(QuranBloc.translationLangKey), QuranBloc.sameAsApp);
+    await bloc.close();
+  });
+
+  test('translation is Urdu by default, whatever the app language', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final bloc = QuranBloc(QuranRepository(), prefs: prefs);
+    expect(bloc.translationEdition, 'ur.jalandhry');
+
+    for (final app in ['en', 'tr', 'fa', 'ar', 'ur']) {
+      bloc.add(ChangeQuranLanguage(app));
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.translationLanguage, 'ur', reason: 'app language $app');
+      expect(bloc.translationEdition, 'ur.jalandhry');
+    }
     await bloc.close();
   });
 }
