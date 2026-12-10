@@ -274,6 +274,7 @@ class AppLocalizations {
       'la_ilaha_illallah': 'La ilaha illallah',
       'tasbeeh_target': 'Target',
       'tasbeeh_custom': 'Custom',
+      'tasbeeh_tap_anywhere': 'Tap anywhere on the screen to count',
       'tasbeeh_custom_target': 'Custom target',
       'tasbeeh_round': 'Round {n}',
       'tasbeeh_total': 'Total: {n}',
@@ -493,7 +494,7 @@ class AppLocalizations {
       'search_names': 'Search names...',
       'no_names_found': 'No names found',
       'subhanallah': 'SubhanAllah',
-      'tasbeeh_tap_hint': 'Tap the circle to count',
+      'tasbeeh_tap_hint': 'Tap the circle or swipe down to move a bead',
       'tasbeeh_dhikr_logged': 'Dhikr logged! ✨',
       'total_zakat_payable': 'Total Zakat Payable',
       'cash_in_hand': 'Cash in Hand/Bank',
@@ -1086,6 +1087,7 @@ class AppLocalizations {
       'la_ilaha_illallah': 'لا إله إلا الله',
       'tasbeeh_target': 'الهدف',
       'tasbeeh_custom': 'مخصص',
+      'tasbeeh_tap_anywhere': 'العدّ بالنقر في أي مكان على الشاشة',
       'tasbeeh_custom_target': 'هدف مخصص',
       'tasbeeh_round': 'الجولة {n}',
       'tasbeeh_total': 'المجموع: {n}',
@@ -1304,7 +1306,7 @@ class AppLocalizations {
       'search_names': 'البحث عن الأسماء...',
       'no_names_found': 'لم يتم العثور على أسماء',
       'subhanallah': 'سبحان الله',
-      'tasbeeh_tap_hint': 'انقر على الدائرة للعد',
+      'tasbeeh_tap_hint': 'انقر على الدائرة أو اسحب للأسفل لتحريك حبة',
       'tasbeeh_dhikr_logged': 'تم تسجيل الذكر! ✨',
       'total_zakat_payable': 'إجمالي الزكاة المستحقة',
       'cash_in_hand': 'النقد في اليد/البنك',
@@ -1899,6 +1901,7 @@ class AppLocalizations {
       'la_ilaha_illallah': 'لا اله الا الله',
       'tasbeeh_target': 'هدف',
       'tasbeeh_custom': 'دلخواه',
+      'tasbeeh_tap_anywhere': 'شمارش با ضربه در هر جای صفحه',
       'tasbeeh_custom_target': 'هدف دلخواه',
       'tasbeeh_round': 'دور {n}',
       'tasbeeh_total': 'مجموع: {n}',
@@ -2120,7 +2123,7 @@ class AppLocalizations {
       'search_names': 'جستجوی نام‌ها...',
       'no_names_found': 'نامی یافت نشد',
       'subhanallah': 'سبحان الله',
-      'tasbeeh_tap_hint': 'برای شمارش روی دایره ضربه بزنید',
+      'tasbeeh_tap_hint': 'برای شمارش روی دایره ضربه بزنید یا به پایین بکشید',
       'tasbeeh_dhikr_logged': 'ذکر ثبت شد! ✨',
       'total_zakat_payable': 'کل زکات پرداختی',
       'cash_in_hand': 'نقد در دست/بانک',
@@ -2716,6 +2719,7 @@ class AppLocalizations {
       'la_ilaha_illallah': 'لا الہ الا اللہ',
       'tasbeeh_target': 'ہدف',
       'tasbeeh_custom': 'اپنی مرضی',
+      'tasbeeh_tap_anywhere': 'سکرین پر کہیں بھی ٹیپ کر کے گنیں',
       'tasbeeh_custom_target': 'اپنی مرضی کا ہدف',
       'tasbeeh_round': 'دور {n}',
       'tasbeeh_total': 'کل: {n}',
@@ -2936,7 +2940,8 @@ class AppLocalizations {
       'search_names': 'نام تلاش کریں...',
       'no_names_found': 'کوئی نام نہیں ملا',
       'subhanallah': 'سبحان اللہ',
-      'tasbeeh_tap_hint': 'گنتی کے لیے دائرے پر ٹیپ کریں',
+      'tasbeeh_tap_hint':
+          'گنتی کے لیے دائرے پر ٹیپ کریں یا نیچے سوائپ کر کے دانہ آگے کریں',
       'tasbeeh_dhikr_logged': 'ذکر محفوظ کر لیا گیا! ✨',
       'total_zakat_payable': 'کل واجب الادا زکوٰۃ',
       'cash_in_hand': 'نقدی ہاتھ میں/بینک',
@@ -3539,6 +3544,7 @@ class AppLocalizations {
       'la_ilaha_illallah': 'Lâ ilâhe illallah',
       'tasbeeh_target': 'Hedef',
       'tasbeeh_custom': 'Özel',
+      'tasbeeh_tap_anywhere': 'Saymak için ekranın herhangi bir yerine dokunun',
       'tasbeeh_custom_target': 'Özel hedef',
       'tasbeeh_round': '{n}. tur',
       'tasbeeh_total': 'Toplam: {n}',
@@ -3762,7 +3768,7 @@ class AppLocalizations {
       'search_names': 'İsim ara...',
       'no_names_found': 'İsim bulunamadı',
       'subhanallah': 'Süphanallah',
-      'tasbeeh_tap_hint': 'Saymak için daireye dokunun',
+      'tasbeeh_tap_hint': 'Saymak için daireye dokunun veya aşağı kaydırın',
       'tasbeeh_dhikr_logged': 'Zikir kaydedildi! ✨',
       'total_zakat_payable': 'Toplam Ödenecek Zekat',
       'cash_in_hand': 'Eldeki Nakit/Banka',
@@ -4655,6 +4661,7 @@ class AppLocalizations {
   String get la_ilaha_illallah => translate('la_ilaha_illallah');
   String get tasbeeh_target => translate('tasbeeh_target');
   String get tasbeeh_custom => translate('tasbeeh_custom');
+  String get tasbeeh_tap_anywhere => translate('tasbeeh_tap_anywhere');
   String get tasbeeh_custom_target => translate('tasbeeh_custom_target');
   String get tasbeeh_round => translate('tasbeeh_round');
   String get tasbeeh_total => translate('tasbeeh_total');

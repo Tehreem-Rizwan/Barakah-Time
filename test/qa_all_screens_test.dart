@@ -649,7 +649,46 @@ final _screens = <_Screen>[
     },
   ),
   _Screen('EsaalESawab(guest)', () => const MemorialsPage()),
-  _Screen('Tasbeeh', () => const TasbeehPage()),
+  _Screen(
+    'Tasbeeh',
+    () => const TasbeehPage(),
+    interact: (tester, ctx, l10n) async {
+      final ring = find.byWidgetPredicate(
+        (w) =>
+            w is CustomPaint &&
+            w.painter.runtimeType.toString() == '_BeadRingPainter',
+      );
+      expect(ring, findsOneWidget);
+      ctx.step = 'tap the circle';
+      for (var i = 0; i < 3; i++) {
+        await _tap(tester, find.text('$i').first);
+      }
+      expect(find.text('3'), findsOneWidget);
+      ctx.step = 'swipe down pulls a bead';
+      await tester.fling(find.text('3'), const Offset(0, 120), 800);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('4'), findsOneWidget);
+      ctx.step = 'tap anywhere off: blank space does not count';
+      final arabic = find.text(kDhikrs.first.arabic).first;
+      await _tap(tester, arabic);
+      expect(find.text('4'), findsOneWidget);
+      ctx.step = 'turn tap anywhere on';
+      final toggle = find.byType(SwitchListTile);
+      await tester.scrollUntilVisible(
+        toggle,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _tap(tester, toggle);
+      await tester.scrollUntilVisible(
+        arabic,
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _tap(tester, arabic);
+      expect(find.text('5'), findsOneWidget);
+    },
+  ),
   _Screen('Duas', () => const DuasPage()),
   _Screen(
     '99Names',
