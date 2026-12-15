@@ -35,11 +35,30 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'core/localization/app_localizations.dart';
 import 'core/utils/recitations.dart';
+import 'data/repositories/daily_ayah_repository.dart';
+import 'presentation/daily_inspiration.dart';
 
 const Duration _initTimeout = Duration(seconds: 15);
 
+/// Licenses of bundled third-party assets, shown in Settings > Licenses.
+void _registerBundledLicenses() {
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(
+      const ['DigitalKhatt IndoPak font'],
+      await rootBundle.loadString(
+        'assets/licenses/DigitalKhattIndoPak-OFL.txt',
+      ),
+    );
+    yield LicenseEntryWithLineBreaks(
+      const ['DigitalKhatt IndoPak Quran text'],
+      await rootBundle.loadString('assets/licenses/DigitalKhatt-text-MIT.txt'),
+    );
+  });
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  _registerBundledLicenses();
 
   // Release builds write nothing to the device log: anyone with USB
   // debugging could otherwise read the app's messages with adb/flutter logs.
@@ -304,6 +323,30 @@ class _AppCoordinatorState extends State<_AppCoordinator> {
         kahf: settings.kahfReminder,
       ),
     );
+    _scheduleDailyInspiration(notifications, settings);
+  }
+
+  /// Ayah / name of Allah / dua of the day, unless switched off.
+  Future<void> _scheduleDailyInspiration(
+    NotificationService notifications,
+    SettingsState settings,
+  ) async {
+    if (!settings.dailyReminder) {
+      await notifications.scheduleGroup(ReminderGroups.daily, const []);
+      return;
+    }
+    final items = await DailyInspiration.reminders(
+      now: DateTime.now(),
+      days: NotificationService.scheduleDays,
+      l10n: AppLocalizations(Locale(settings.languageCode)),
+      translationLanguage: context.read<QuranBloc>().translationLanguage,
+      ayahs:
+          di.sl.isRegistered<DailyAyahRepository>()
+              ? di.sl<DailyAyahRepository>()
+              : null,
+    );
+    if (!mounted) return;
+    await notifications.scheduleGroup(ReminderGroups.daily, items);
   }
 
   /// Keeps the home-screen widget's week of prayer times current.
@@ -374,6 +417,7 @@ class _AppCoordinatorState extends State<_AppCoordinator> {
                   p.adhanSoundEnabled != c.adhanSoundEnabled ||
                   p.nightReminder != c.nightReminder ||
                   p.kahfReminder != c.kahfReminder ||
+                  p.dailyReminder != c.dailyReminder ||
                   p.languageCode != c.languageCode,
           listener: (context, _) => _reschedule(),
         ),

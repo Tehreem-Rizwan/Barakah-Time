@@ -29,9 +29,16 @@ class SettingsPrefs {
 
   static const quranFont = 'quran_font';
 
-  /// Quran fonts (all free Google Fonts, downloaded on first use so the
-  /// app itself doesn't grow).
+  /// IndoPak script and font (bundled), as in South Asian mushafs.
+  static const indoPakFont = 'indoPak';
+
+  /// Font used until the user picks one.
+  static const defaultQuranFont = indoPakFont;
+
+  /// Quran fonts: IndoPak (bundled with its own text) and the Uthmani
+  /// fonts (free Google Fonts, downloaded on first use).
   static const quranFonts = [
+    indoPakFont,
     'amiri',
     'amiriQuran',
     'scheherazadeNew',
@@ -41,7 +48,18 @@ class SettingsPrefs {
   /// Optional reminders (off by default): night recitations an hour after
   /// Isha, and Surah Al-Kahf on Friday morning.
   static const nightReminder = 'night_recitation_reminder';
+
+  /// The saved Quran font, or [defaultQuranFont].
+  static String quranFontOf(SharedPreferences prefs) {
+    final font = prefs.getString(quranFont);
+    return quranFonts.contains(font) ? font! : defaultQuranFont;
+  }
+
   static const kahfReminder = 'kahf_friday_reminder';
+
+  /// Daily inspiration (on by default): ayah of the day in the morning, a
+  /// name of Allah at midday, a dua in the evening.
+  static const dailyReminder = 'daily_inspiration_reminder';
 
   /// Playback speeds offered for recitation and translation audio. Capped
   /// at 2x: faster than that, tajweed (lengthening, pauses) is lost.
@@ -117,6 +135,7 @@ class SettingsPrefs {
     put('quranFont', prefs.getString(quranFont));
     put('nightReminder', prefs.getBool(nightReminder));
     put('kahfReminder', prefs.getBool(kahfReminder));
+    put('dailyReminder', prefs.getBool(dailyReminder));
     if (prefs.getString(prayerOffsets) != null) {
       map['prayerOffsets'] = readOffsets(prefs);
     }
@@ -173,6 +192,7 @@ class SettingsPrefs {
     }
     await boolean('nightReminder', nightReminder);
     await boolean('kahfReminder', kahfReminder);
+    await boolean('dailyReminder', dailyReminder);
     if (data['prayerOffsets'] is Map) {
       await prefs.setString(
         prayerOffsets,

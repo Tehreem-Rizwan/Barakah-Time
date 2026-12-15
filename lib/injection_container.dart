@@ -6,6 +6,7 @@ import 'package:barakah_time/core/services/geomagnetic_service.dart';
 import 'package:barakah_time/core/services/ramadan_service.dart';
 import 'package:barakah_time/core/services/memorial_reminder_service.dart';
 import 'package:barakah_time/data/repositories/memorial_repository.dart';
+import 'package:barakah_time/core/services/leaderboard_service.dart';
 import 'package:barakah_time/domain/repositories/spiritual_pulse_repository.dart';
 import 'package:barakah_time/presentation/blocs/auth_bloc.dart';
 import 'package:barakah_time/presentation/blocs/settings_bloc.dart';
@@ -21,10 +22,15 @@ import 'package:barakah_time/core/services/user_data_sync_service.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'data/datasources/local/settings_prefs.dart';
+
 import '../data/repositories/prayer_repository_impl.dart';
 import '../data/datasources/local/quran_bundle.dart';
 import '../data/repositories/quran_repository.dart';
 import '../data/repositories/word_by_word_repository.dart';
+import '../data/repositories/daily_ayah_repository.dart';
+import '../data/repositories/quran_reading_repository.dart';
+import '../data/repositories/khatam_repository.dart';
 import '../data/repositories/tafsir_repository.dart';
 import '../data/repositories/quran_search.dart';
 import '../data/repositories/hadith_repository.dart';
@@ -65,8 +71,18 @@ Future<void> init() async {
     () => SavedVersesRepositoryImpl(sync: sl<UserDataSyncService>()),
   );
   sl.registerLazySingleton(() => QuranBundle());
-  sl.registerLazySingleton(() => QuranRepository(bundle: sl<QuranBundle>()));
+  sl.registerLazySingleton(
+    () => QuranRepository(
+      bundle: sl<QuranBundle>(),
+      useIndoPak:
+          () =>
+              sl.isRegistered<SharedPreferences>() &&
+              SettingsPrefs.quranFontOf(sl<SharedPreferences>()) ==
+                  SettingsPrefs.indoPakFont,
+    ),
+  );
   sl.registerLazySingleton(() => WordByWordRepository());
+  sl.registerLazySingleton(() => DailyAyahRepository(sl<QuranBundle>()));
   sl.registerLazySingleton(() => TafsirRepository());
   sl.registerLazySingleton(() => QuranSearch(sl<QuranBundle>()));
   sl.registerLazySingleton(() => HadithRepository());
@@ -82,6 +98,13 @@ Future<void> init() async {
   // Firebase/Supabase init never breaks DI).
   final sharedPreferences = await SharedPreferences.getInstance();
   sl.registerLazySingleton(() => sharedPreferences);
+  sl.registerLazySingleton(
+    () => QuranReadingRepository(
+      sl<SharedPreferences>(),
+      texts: () => sl<QuranBundle>().texts(QuranBundle.arabicEdition),
+    ),
+  );
+  sl.registerLazySingleton(() => KhatamRepository(sl<SharedPreferences>()));
   sl.registerLazySingleton(() => AdhanService());
   sl.registerLazySingleton(() => LocationService(prefs: sl()));
   sl.registerLazySingleton(
@@ -97,5 +120,6 @@ Future<void> init() async {
     () => RamadanService(sl(), sync: sl<UserDataSyncService>()),
   );
   sl.registerLazySingleton(() => MemorialRepository());
+  sl.registerLazySingleton<Leaderboard>(() => FirestoreLeaderboard());
   sl.registerLazySingleton(() => MemorialReminderService(sl()));
 }

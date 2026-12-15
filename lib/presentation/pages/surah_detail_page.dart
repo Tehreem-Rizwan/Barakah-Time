@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -8,6 +11,10 @@ import '../../core/localization/app_localizations.dart';
 import '../../core/services/audio_service.dart';
 import '../../core/utils/arabic_text.dart' as arabic_utils;
 import '../../data/repositories/quran_repository.dart';
+import '../../data/repositories/quran_reading_repository.dart';
+import '../../data/repositories/khatam_repository.dart';
+import '../quran_reading_session.dart';
+import 'quran_goal_page.dart';
 import '../../data/repositories/word_by_word_repository.dart';
 import '../../domain/entities/ayah.dart';
 import '../../domain/entities/saved_verse.dart';
@@ -74,16 +81,21 @@ class SurahDetailPage extends StatefulWidget {
   /// Optional ayah (1-based, within the surah) to scroll to when opened.
   final int? initialAyah;
 
+  /// Khatam whose place follows this reading (see [KhatamRepository]).
+  final String? khatamId;
+
   const SurahDetailPage({
     super.key,
     required Surah this.surah,
     this.initialAyah,
+    this.khatamId,
   }) : juz = null;
 
   /// Reads para [juz] from start to end, across surahs.
   const SurahDetailPage.juz({super.key, required int this.juz})
     : surah = null,
-      initialAyah = null;
+      initialAyah = null,
+      khatamId = null;
 
   @override
   State<SurahDetailPage> createState() => _SurahDetailPageState();
@@ -106,6 +118,28 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
   bool _wordByWord = false;
   Future<Map<int, List<QuranWord>>>? _wordsFuture;
 
+  /// Auto play: an ayah's play button recites on to the end of the surah
+  /// (or para) instead of stopping after that ayah. On by default.
+  static const autoPlayKey = 'quran_auto_play';
+  bool _autoPlay = true;
+
+  /// Ayah index the list last scrolled to while following the recitation.
+  int? _followed;
+
+  /// Counts today's reading (time, ayahs, hasanat) for the Quran goal.
+  QuranReadingSession? _session;
+  List<Ayah>? _ayahs;
+
+  /// "Continue reading" follows the reader: saved every [_placeEvery] once
+  /// the user has scrolled/touched (so the jump to the opening ayah doesn't
+  /// count) or while an ayah of this screen is recited.
+  static const _placeEvery = Duration(seconds: 2);
+  Timer? _placeTimer;
+  bool _moved = false;
+  (int, int)? _savedPlace;
+  final GlobalKey _readerKey = GlobalKey();
+  final GlobalKey<MushafViewState> _mushafKey = GlobalKey<MushafViewState>();
+
   SharedPreferences? get _prefs =>
       sl.isRegistered<SharedPreferences>() ? sl<SharedPreferences>() : null;
 
@@ -115,10 +149,61 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
     _edition = _readEdition();
     _load();
     _wordByWord = _prefs?.getBool(wordByWordKey) ?? false;
+    _autoPlay = _prefs?.getBool(autoPlayKey) ?? true;
+    if (sl.isRegistered<QuranReadingRepository>()) {
+      _session = QuranReadingSession(
+        sl<QuranReadingRepository>(),
+        visibleAyahs: _visibleAyahs,
+        playingAyah: _playingAyahNumber,
+      )..start();
+    }
     if (_wordByWord) _loadWords();
     final surah = widget.surah;
     if (surah != null) {
       QuranLastRead.save(surah.number, widget.initialAyah ?? 1);
+    }
+    _placeTimer = Timer.periodic(_placeEvery, (_) => savePlace());
+  }
+
+  KhatamRepository? get _khatams =>
+      widget.khatamId != null && sl.isRegistered<KhatamRepository>()
+          ? sl<KhatamRepository>()
+          : null;
+
+  void _saveBoth(int surah, int ayah) {
+    QuranLastRead.save(surah, ayah);
+    _khatams?.moveTo(widget.khatamId!, surah, ayah);
+  }
+
+  /// Saves the place being read: the recited ayah, else the first ayah on
+  /// screen (the last ayah once scrolled to the end).
+  void savePlace() {
+    final ayahs = _ayahs;
+    if (ayahs == null || ayahs.isEmpty || !mounted) return;
+    try {
+      var global = _playingAyahNumber();
+      if (global == null) {
+        if (!_moved) return;
+        final visible = _visibleAyahs().toList();
+        if (visible.isEmpty) return;
+        final positions = _scrollController.positions;
+        final atEnd =
+            positions.length == 1 &&
+            positions.first.hasContentDimensions &&
+            positions.first.extentAfter < 24;
+        // Scrolled to the very end: the whole surah (or para) was read.
+        global = atEnd ? ayahs.last.number : visible.reduce(math.min);
+      }
+      for (final a in ayahs) {
+        if (a.number != global) continue;
+        final place = (_surahNo(a), a.numberInSurah);
+        if (place == _savedPlace || place.$1 < 1) return;
+        _savedPlace = place;
+        _saveBoth(place.$1, place.$2);
+        return;
+      }
+    } catch (_) {
+      // Layout not ready; the next tick tries again.
     }
   }
 
@@ -136,8 +221,42 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
   String get _arabicHeading =>
       widget.surah?.name ?? QuranMarks.juzNames[widget.juz! - 1];
 
+  /// Global numbers of the ayahs mostly on screen.
+  Iterable<int> _visibleAyahs() {
+    final ayahs = _ayahs;
+    final reader = _readerKey.currentContext?.findRenderObject();
+    if (ayahs == null || reader is! RenderBox || !reader.hasSize) {
+      return const [];
+    }
+    final viewport = reader.localToGlobal(Offset.zero) & reader.size;
+    final mushaf = _mushafKey.currentState;
+    if (mushaf != null) {
+      return [
+        for (final i in mushaf.visibleAyahIndexes(viewport))
+          if (i < ayahs.length) ayahs[i].number,
+      ];
+    }
+    return [
+      for (final e in _ayahKeys.entries)
+        if (e.value.currentContext?.findRenderObject() case final RenderBox b
+            when isMostlyVisible(b, viewport))
+          e.key,
+    ];
+  }
+
+  /// Global number of the ayah being recited on this screen, or null.
+  int? _playingAyahNumber() {
+    final ayahs = _ayahs;
+    if (ayahs == null || !sl.isRegistered<AudioService>()) return null;
+    final audio = sl<AudioService>();
+    final i = _playingIndex(audio.status, audio.currentIndex);
+    return i != null && i >= 0 && i < ayahs.length ? ayahs[i].number : null;
+  }
+
   @override
   void dispose() {
+    _placeTimer?.cancel();
+    _session?.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -188,16 +307,53 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
     _prefs?.setBool(wordByWordKey, on);
   }
 
+  void _setAutoPlay(bool on) {
+    setState(() => _autoPlay = on);
+    _prefs?.setBool(autoPlayKey, on);
+  }
+
   GlobalKey _keyFor(int ayah) => _ayahKeys.putIfAbsent(ayah, GlobalKey.new);
+
+  /// Index (in the list of ayahs) of the ayah being recited, or null. Works
+  /// for whole-surah playback (Arabic only, or each ayah followed by its
+  /// translation) and for auto play from an ayah.
+  int? _playingIndex(AudioStatus status, int? playerIndex) {
+    if (playerIndex == null || !status.isActive) return null;
+    if (status.mediaId == '${_surahMediaId}_tr') {
+      final hasTranslation =
+          QuranRepository.translationAudioUrl(_translationLang, 1) != null;
+      return hasTranslation ? playerIndex ~/ 2 : playerIndex;
+    }
+    return playingAyahIndex(status, playerIndex, _surahMediaId);
+  }
+
+  /// Keeps the ayah being recited on screen.
+  void _follow(List<Ayah> ayahs, int? playing) {
+    if (playing == null || playing == _followed) return;
+    _followed = playing;
+    if (playing < 0 || playing >= ayahs.length) return;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) =>
+          _scrollToAyah(ayahs[playing].number, ayahs.length + 1, playing + 1),
+    );
+  }
 
   /// Scrolls to [widget.initialAyah]. Items far down the list are not built
   /// yet, so jump to an estimated offset first and retry a few frames.
-  void _scrollToInitial(int itemCount, int index, [int attempt = 0]) {
-    if (!mounted || attempt > 60) return;
+  void _scrollToInitial(int itemCount, int index) {
     final surah = widget.surah;
     final initial = widget.initialAyah;
     if (surah == null || initial == null) return;
-    final target = QuranMarks.globalAyah(surah.number, initial);
+    _scrollToAyah(
+      QuranMarks.globalAyah(surah.number, initial),
+      itemCount,
+      index,
+    );
+  }
+
+  /// Scrolls to the ayah with global number [target], list item [index].
+  void _scrollToAyah(int target, int itemCount, int index, [int attempt = 0]) {
+    if (!mounted || attempt > 60) return;
     final ctx = _ayahKeys[target]?.currentContext;
     if (ctx != null) {
       Scrollable.ensureVisible(
@@ -234,7 +390,7 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
       }
     }
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _scrollToInitial(itemCount, index, attempt + 1),
+      (_) => _scrollToAyah(target, itemCount, index, attempt + 1),
     );
   }
 
@@ -271,7 +427,9 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
     final surah = widget.surah;
     if (surah != null) {
       // Finished this surah: "Continue reading" points at the next one.
-      QuranLastRead.save(surah.number < 114 ? surah.number + 1 : 1, 1);
+      final (next, ayah) = resumePosition(surah.number, surah.numberOfAyahs);
+      _saveBoth(next, ayah);
+      _savedPlace = (next, ayah);
     }
     final activity = SpiritualActivity(
       id: id,
@@ -387,7 +545,8 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
     );
   }
 
-  /// Mushaf mode: recite from ayah [index] to the end of the surah.
+  /// Recite from ayah [index] to the end of the surah (or para): mushaf
+  /// "play from here" and auto play.
   void _playFrom(List<Ayah> ayahs, int index) {
     final urls =
         ayahs.skip(index).map((a) => a.audio).whereType<String>().toList();
@@ -656,6 +815,7 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
           }
 
           final ayahs = snapshot.data!;
+          _ayahs = ayahs;
           final surah = widget.surah;
           final Widget header =
               surah == null
@@ -691,41 +851,59 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
                   ),
                 ),
               ),
+              if (_session != null) const QuranTodayBar(),
+              if (_khatams?.byId(widget.khatamId!) case final k?)
+                _KhatamBanner(name: k.name),
               if (!mushaf) _wordByWordToggle(context),
               Expanded(
-                child:
-                    mushaf
-                        ? BlocBuilder<SettingsBloc, SettingsState>(
-                          buildWhen:
-                              (p, c) => p.quranFontSize != c.quranFontSize,
-                          builder:
-                              (context, settings) => MushafView(
-                                mediaBase: _surahMediaId,
-                                showSurahStarts: _isJuz,
-                                ayahs: ayahs,
-                                header: header,
-                                fontSize: settings.quranFontSize.sp,
-                                initialAyah: widget.initialAyah,
-                                scrollController: _scrollController,
-                                onAyahTap: (i) => _showAyahSheet(ayahs, i),
-                              ),
-                        )
-                        : _wordByWord && _wordsFuture != null
-                        ? FutureBuilder<Map<int, List<QuranWord>>>(
-                          future: _wordsFuture,
-                          builder:
-                              (context, words) => _buildTranslationList(
-                                ayahs,
-                                header,
-                                words.data,
-                                // Scroll to the ayah once the (taller) word
-                                // cells are in, or failed to load.
-                                settled:
-                                    words.connectionState ==
-                                    ConnectionState.done,
-                              ),
-                        )
-                        : _buildTranslationList(ayahs, header, null),
+                child: Listener(
+                  // Any touch or scroll keeps the reading time counting.
+                  onPointerDown: (_) {
+                    _moved = true;
+                    _session?.interaction();
+                  },
+                  onPointerSignal: (_) {
+                    _moved = true;
+                    _session?.interaction();
+                  },
+                  child: KeyedSubtree(
+                    key: _readerKey,
+                    child:
+                        mushaf
+                            ? BlocBuilder<SettingsBloc, SettingsState>(
+                              buildWhen:
+                                  (p, c) => p.quranFontSize != c.quranFontSize,
+                              builder:
+                                  (context, settings) => MushafView(
+                                    key: _mushafKey,
+                                    mediaBase: _surahMediaId,
+                                    showSurahStarts: _isJuz,
+                                    ayahs: ayahs,
+                                    header: header,
+                                    fontSize: settings.quranFontSize.sp,
+                                    initialAyah: widget.initialAyah,
+                                    scrollController: _scrollController,
+                                    onAyahTap: (i) => _showAyahSheet(ayahs, i),
+                                  ),
+                            )
+                            : _wordByWord && _wordsFuture != null
+                            ? FutureBuilder<Map<int, List<QuranWord>>>(
+                              future: _wordsFuture,
+                              builder:
+                                  (context, words) => _buildTranslationList(
+                                    ayahs,
+                                    header,
+                                    words.data,
+                                    // Scroll to the ayah once the (taller) word
+                                    // cells are in, or failed to load.
+                                    settled:
+                                        words.connectionState ==
+                                        ConnectionState.done,
+                                  ),
+                            )
+                            : _buildTranslationList(ayahs, header, null),
+                  ),
+                ),
               ),
             ],
           );
@@ -749,7 +927,10 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
+              Wrap(
+                spacing: 8.w,
+                runSpacing: 4.h,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   FilterChip(
                     avatar: Icon(
@@ -769,8 +950,22 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
                     showCheckmark: false,
                     onSelected: _setWordByWord,
                   ),
+                  FilterChip(
+                    avatar: Icon(
+                      Icons.playlist_play_rounded,
+                      size: 18.sp,
+                      color: _autoPlay ? Colors.white : null,
+                    ),
+                    label: Text(
+                      l10n.translate('quran_auto_play'),
+                      style: TextStyle(color: _autoPlay ? Colors.white : null),
+                    ),
+                    tooltip: l10n.translate('quran_auto_play_hint'),
+                    selected: _autoPlay,
+                    showCheckmark: false,
+                    onSelected: _setAutoPlay,
+                  ),
                   if (loading) ...[
-                    SizedBox(width: 12.w),
                     SizedBox.square(
                       dimension: 18.r,
                       child: const CircularProgressIndicator(strokeWidth: 2),
@@ -824,13 +1019,42 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
       );
     }
 
+    final audio = sl<AudioService>();
+    return StreamBuilder<AudioStatus>(
+      stream: audio.statusStream,
+      initialData: audio.status,
+      builder:
+          (context, status) => StreamBuilder<int?>(
+            stream: audio.currentIndexStream,
+            initialData: audio.currentIndex,
+            builder: (context, player) {
+              final playing = _playingIndex(
+                status.data ?? AudioStatus.idle,
+                player.data,
+              );
+              _follow(ayahs, playing);
+              return _translationListView(ayahs, header, words, playing);
+            },
+          ),
+    );
+  }
+
+  Widget _translationListView(
+    List<Ayah> ayahs,
+    Widget header,
+    Map<int, List<QuranWord>>? words,
+    int? playing,
+  ) {
+    const headerCount = 1;
     return ListView.builder(
       controller: _scrollController,
       padding: AppSpacing.only(start: 20, end: 20, top: 8, bottom: 40),
       itemCount: ayahs.length + headerCount,
       itemBuilder: (context, index) {
         if (index == 0) return header;
-        final ayah = ayahs[index - headerCount];
+        final i = index - headerCount;
+        final ayah = ayahs[i];
+        final current = playing == i;
         // Keyed by the global ayah number: unique even in a para, where
         // several surahs each have an ayah 1.
         return Padding(
@@ -850,16 +1074,35 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
                             ),
                       ),
                       SizedBox(height: AppSpacing.vSm),
-                      _buildAyah(context, ayah, words?[ayah.number]),
+                      _buildAyah(
+                        context,
+                        ayahs,
+                        i,
+                        words?[ayah.number],
+                        current: current,
+                      ),
                     ],
                   )
-                  : _buildAyah(context, ayah, words?[ayah.number]),
+                  : _buildAyah(
+                    context,
+                    ayahs,
+                    i,
+                    words?[ayah.number],
+                    current: current,
+                  ),
         );
       },
     );
   }
 
-  Widget _buildAyah(BuildContext context, Ayah ayah, List<QuranWord>? words) {
+  Widget _buildAyah(
+    BuildContext context,
+    List<Ayah> ayahs,
+    int index,
+    List<QuranWord>? words, {
+    bool current = false,
+  }) {
+    final ayah = ayahs[index];
     final l10n = context.l10n;
     final audioService = sl<AudioService>();
     final ayahMediaId = 'ayah_${_surahNo(ayah)}_${ayah.numberInSurah}';
@@ -870,7 +1113,9 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
 
     return AppCard(
       border:
-          highlighted
+          current
+              ? Border.all(color: AppColors.secondaryGold, width: 2)
+              : highlighted
               ? Border.all(
                 color: AppColors.secondaryGold.withValues(alpha: 0.6),
               )
@@ -909,7 +1154,9 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
                 initialData: audioService.status,
                 builder: (context, snapshot) {
                   final status = snapshot.data ?? AudioStatus.idle;
-                  final isPlaying = status.isPlayingMedia(ayahMediaId);
+                  final isPlaying =
+                      status.isPlayingMedia(ayahMediaId) ||
+                      (current && status.isPlaying);
                   final isTransPlaying = status.isPlayingMedia(transMediaId);
                   return Row(
                     mainAxisSize: MainAxisSize.min,
@@ -927,6 +1174,18 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
                             ayah.audio == null
                                 ? null
                                 : () {
+                                  if (isPlaying) {
+                                    audioService.pause();
+                                    return;
+                                  }
+                                  if (current && status.isPaused) {
+                                    audioService.resume();
+                                    return;
+                                  }
+                                  if (_autoPlay) {
+                                    _playFrom(ayahs, index);
+                                    return;
+                                  }
                                   QuranLastRead.save(
                                     _surahNo(ayah),
                                     ayah.numberInSurah,
@@ -1212,7 +1471,7 @@ class _SurahHeader extends StatelessWidget {
             if (showBismillah) ...[
               Divider(height: AppSpacing.vXl),
               ArabicText(
-                'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+                bismillahOf(context),
                 textAlign: TextAlign.center,
                 fontSize: 24.sp,
                 color: AppColors.secondaryGold,
@@ -1220,6 +1479,40 @@ class _SurahHeader extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Shown while reading a khatam: its place moves along as you read.
+class _KhatamBanner extends StatelessWidget {
+  const _KhatamBanner({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: AppSpacing.only(start: 24, end: 24, bottom: 4),
+      child: Row(
+        children: [
+          Icon(
+            Icons.bookmark_rounded,
+            size: 16.sp,
+            color: AppColors.secondaryGold,
+          ),
+          SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              context.l10n.translate('khatam_reading_now').replaceAll('{name}', name),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

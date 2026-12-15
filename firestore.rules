@@ -194,6 +194,50 @@ service cloud.firestore {
       }
     }
 
+    // Family & friends Quran leaderboard. A user's weekly totals can be read
+    // only by them and by people they exchanged an invite code with.
+    match /leaderboard/{uid} {
+      function isFriend() {
+        return signedIn() && exists(/databases/$(database)/documents/leaderboard/$(uid)/friends/$(request.auth.uid));
+      }
+      function codeOk() {
+        return !('code' in incoming())
+          || (resource != null && resource.data.get('code', null) == incoming().code)
+          || get(/databases/$(database)/documents/inviteCodes/$(incoming().code)).data.uid == request.auth.uid;
+      }
+      function validEntry() {
+        return incoming().keys().hasOnly(['name', 'day', 'seconds', 'ayahs', 'hasanat', 'code'])
+          && optString('name', 40) && optString('day', 10)
+          && optNumber('seconds') && optNumber('ayahs') && optNumber('hasanat')
+          && codeOk();
+      }
+      allow get: if isOwner(uid) || isFriend();
+      allow list: if false;
+      allow create, update: if isOwner(uid) && validEntry();
+      allow delete: if isOwner(uid);
+
+      match /friends/{friendId} {
+        allow read: if isOwner(uid);
+        // You add someone to your own list, or add yourself to theirs with
+        // the invite code they gave you.
+        allow create: if signedIn() && friendId != uid && (
+          (isOwner(uid) && incoming().keys().hasOnly(['addedAt'])) ||
+          (request.auth.uid == friendId
+            && incoming().keys().hasOnly(['code', 'addedAt'])
+            && get(/databases/$(database)/documents/leaderboard/$(uid)).data.code == incoming().code));
+        allow update: if false;
+        allow delete: if isOwner(uid) || (signedIn() && request.auth.uid == friendId);
+      }
+    }
+
+    match /inviteCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && code.size() == 6
+        && incoming().keys().hasOnly(['uid']) && incoming().uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
     // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;

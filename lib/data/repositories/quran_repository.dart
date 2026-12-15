@@ -163,10 +163,33 @@ class QuranRepository {
   /// offline from the first launch. Null = network/cache only (tests).
   final QuranBundle? _bundle;
 
-  QuranRepository({http.Client? client, QuranCache? cache, QuranBundle? bundle})
-    : _client = client ?? http.Client(),
-      _cache = cache ?? HiveQuranCache(),
-      _bundle = bundle;
+  QuranRepository({
+    http.Client? client,
+    QuranCache? cache,
+    QuranBundle? bundle,
+    bool Function()? useIndoPak,
+  }) : _client = client ?? http.Client(),
+       _cache = cache ?? HiveQuranCache(),
+       _bundle = bundle,
+       _useIndoPak = useIndoPak;
+
+  /// Whether the Arabic text should be in IndoPak script (asked on every
+  /// load, so a change in Settings applies to the next surah opened).
+  final bool Function()? _useIndoPak;
+
+  /// [ayahs] with their Arabic text in IndoPak script when that is on
+  /// and bundled; unchanged otherwise.
+  Future<List<Ayah>> _withScript(List<Ayah> ayahs) async {
+    if (_useIndoPak?.call() != true) return ayahs;
+    final texts = await _bundle?.indoPak();
+    if (texts == null) return ayahs;
+    return [
+      for (final a in ayahs)
+        a.number >= 1 && a.number <= texts.length
+            ? a.copyWith(text: texts[a.number - 1])
+            : a,
+    ];
+  }
 
   Future<Map<String, dynamic>> _getJson(String path) async {
     final http.Response response;
@@ -287,7 +310,7 @@ class QuranRepository {
       if (!results[i].fromNetwork) continue;
       await _cache.write(_ayahsKey(number, editions[i]), json.encode(lists[i]));
     }
-    return combined;
+    return _withScript(combined);
   }
 
   static String _juzKey(int juz, String edition) => 'juz_${juz}_$edition';
@@ -320,7 +343,7 @@ class QuranRepository {
       if (!lists[i].fromNetwork) continue;
       await _cache.write(_juzKey(juz, editions[i]), json.encode(ayahs[i]));
     }
-    return combined;
+    return _withScript(combined);
   }
 
   Future<({List ayahs, bool fromNetwork})> _juzAyahs(

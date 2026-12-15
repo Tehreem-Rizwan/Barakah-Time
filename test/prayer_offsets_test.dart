@@ -64,7 +64,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final bloc = SettingsBloc(prefs, countryCode: 'PK');
-    expect(bloc.state.themeMode, 'system');
+    expect(bloc.state.themeMode, 'light');
     bloc.add(const UpdateThemeMode('dark'));
     bloc.add(const UpdateThemeMode('bogus'));
     await Future<void>.delayed(Duration.zero);

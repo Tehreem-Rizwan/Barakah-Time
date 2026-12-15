@@ -70,9 +70,7 @@ class MemorialsPage extends StatelessWidget {
               message: l10n.translate('memorial_sign_in'),
               actionLabel: l10n.auth_sign_in,
               onAction:
-                  () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => const SignInPage()),
-                  ),
+                  () => signInAndReturn(context),
             ),
           );
         }

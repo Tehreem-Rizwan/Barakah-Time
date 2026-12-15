@@ -16,6 +16,22 @@ String quranFontOf(BuildContext context) {
   }
 }
 
+/// The bismillah in the script of the chosen Quran font: IndoPak spelling
+/// for the IndoPak font, Uthmani otherwise.
+String bismillahOf(BuildContext context) =>
+    quranFontOf(context) == AppFonts.indoPakFont
+        ? 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ'
+        : 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+
+/// The font to draw [text] in: the chosen one, except that text the
+/// IndoPak font can't fully draw (Uthmani text, other symbols) uses Amiri.
+String quranFontFor(BuildContext context, String text) {
+  final font = quranFontOf(context);
+  return font == AppFonts.indoPakFont && !AppFonts.indoPakCovers(text)
+      ? 'amiri'
+      : font;
+}
+
 /// Quranic / Arabic text in the chosen Quran font, always right-to-left regardless
 /// of the app locale.
 ///
@@ -57,7 +73,7 @@ class ArabicText extends StatelessWidget {
       overflow: overflow,
       locale: const Locale('ar'),
       style: AppFonts.quran(
-        quranFontOf(context),
+        quranFontFor(context, text),
         TextStyle(
           fontSize: fontSize ?? 24.sp,
           color: color ?? AppColors.textMain,

@@ -19,7 +19,13 @@ String arabicDigits(int n) {
 /// End-of-ayah marker, e.g. ﴿١٢﴾. U+FD3F / U+FD3E are not mirrored, so
 /// in right-to-left text the "﴿" comes first to sit on the right. A no-break
 /// space keeps the marker on the same line as the ayah's last word.
-String ayahMarker(int numberInSurah) => ' ﴿${arabicDigits(numberInSurah)}﴾';
+///
+/// With [indoPak], the IndoPak mushaf marker instead: U+06DD followed by
+/// the number, which the IndoPak font draws as a circle round the digits.
+String ayahMarker(int numberInSurah, {bool indoPak = false}) =>
+    indoPak
+        ? ' ۝${arabicDigits(numberInSurah)}'
+        : ' ﴿${arabicDigits(numberInSurah)}﴾';
 
 /// One printed-mushaf page worth of a surah's ayahs.
 class MushafPage {
@@ -112,10 +118,21 @@ class MushafView extends StatefulWidget {
   final ScrollController? scrollController;
 
   @override
-  State<MushafView> createState() => _MushafViewState();
+  State<MushafView> createState() => MushafViewState();
 }
 
-class _MushafViewState extends State<MushafView> {
+/// Whether most of [box] is inside [viewport] (global coordinates): 60% of
+/// it, or half the viewport when it is taller than that.
+bool isMostlyVisible(RenderBox box, Rect viewport) {
+  if (!box.attached || !box.hasSize) return false;
+  final rect = box.localToGlobal(Offset.zero) & box.size;
+  final overlap = rect.intersect(viewport);
+  if (overlap.height <= 0 || overlap.width <= 0) return false;
+  return overlap.height >= rect.height * 0.6 ||
+      overlap.height >= viewport.height * 0.5;
+}
+
+class MushafViewState extends State<MushafView> {
   late List<MushafPage> _pages = groupAyahsByPage(widget.ayahs);
   final Map<int, GlobalKey> _pageKeys = {};
   int? _followedPage;
@@ -134,6 +151,19 @@ class _MushafViewState extends State<MushafView> {
 
   /// Keyed by position in [_pages] (always unique), not the page number.
   GlobalKey _keyFor(int index) => _pageKeys.putIfAbsent(index, GlobalKey.new);
+
+  /// Indexes (in [MushafView.ayahs]) of the ayahs on the pages that are
+  /// mostly visible in [viewport] (global coordinates).
+  List<int> visibleAyahIndexes(Rect viewport) => [
+    for (final e in _pageKeys.entries)
+      if (e.key < _pages.length &&
+          e.value.currentContext?.findRenderObject() is RenderBox &&
+          isMostlyVisible(
+            e.value.currentContext!.findRenderObject()! as RenderBox,
+            viewport,
+          ))
+        for (var i = _pages[e.key].start; i < _pages[e.key].end; i++) i,
+  ];
 
   int _pageIndexOf(int ayahIndex) =>
       _pages.indexWhere((p) => p.contains(ayahIndex));
@@ -331,8 +361,14 @@ class _MushafPageCardState extends State<_MushafPageCard> {
       alpha: widget.isPlaying ? 0.18 : 0.10,
     );
     final gold = AppColors.secondaryGold;
+    // IndoPak only when this page's text is in IndoPak script (it is
+    // Uthmani until reopened after switching fonts in Settings).
+    final pageFont = quranFontFor(
+      context,
+      widget.ayahs.sublist(page.start, page.end).map((a) => a.text).join(' '),
+    );
     final textStyle = AppFonts.quran(
-      quranFontOf(context),
+      pageFont,
       TextStyle(
         fontSize: widget.fontSize,
         height: 2.2,
@@ -354,7 +390,7 @@ class _MushafPageCardState extends State<_MushafPageCard> {
           text,
           textDirection: TextDirection.rtl,
           style: AppFonts.quran(
-            quranFontOf(context),
+            pageFont,
             TextStyle(
               fontSize: widget.fontSize * 0.5,
               height: 1.6,
@@ -415,7 +451,10 @@ class _MushafPageCardState extends State<_MushafPageCard> {
         )
         ..add(
           TextSpan(
-            text: ayahMarker(ayah.numberInSurah),
+            text: ayahMarker(
+              ayah.numberInSurah,
+              indoPak: pageFont == AppFonts.indoPakFont,
+            ),
             recognizer: recognizer,
             style: TextStyle(
               color: gold,
@@ -503,7 +542,7 @@ class SurahStartBanner extends StatelessWidget {
           ),
           if (bismillah)
             ArabicText(
-              'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+              bismillahOf(context),
               textAlign: TextAlign.center,
               fontSize: fontSize * 0.85,
               height: 2,

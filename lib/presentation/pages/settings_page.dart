@@ -227,6 +227,31 @@ class SettingsPage extends StatelessWidget {
                         ),
                       ),
                     ),
+                    ActionTile(
+                      icon: Icons.wb_sunny_outlined,
+                      title: l10n.translate('daily_reminder'),
+                      subtitle: l10n.translate('daily_reminder_desc'),
+                      enabled: state.notificationsEnabled,
+                      onTap:
+                          () => context.read<SettingsBloc>().add(
+                            ToggleRecitationReminder(
+                              'daily',
+                              !state.dailyReminder,
+                            ),
+                          ),
+                      trailing: Transform.scale(
+                        scale: 0.8,
+                        child: Switch(
+                          value: state.dailyReminder,
+                          onChanged:
+                              state.notificationsEnabled
+                                  ? (value) => context.read<SettingsBloc>().add(
+                                    ToggleRecitationReminder('daily', value),
+                                  )
+                                  : null,
+                        ),
+                      ),
+                    ),
                     if (state.notificationsEnabled) const _ExactAlarmHint(),
                     if (state.notificationsEnabled && _isAndroid)
                       ActionTile(
@@ -661,7 +686,10 @@ class SettingsPage extends StatelessWidget {
                               ],
                             ),
                             Text(
-                              'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+                              // Each font shows its own script.
+                              font == AppFonts.indoPakFont
+                                  ? 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ'
+                                  : 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
                               textAlign: TextAlign.center,
                               textDirection: TextDirection.rtl,
                               style: AppFonts.quran(

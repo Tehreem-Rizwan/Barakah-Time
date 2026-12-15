@@ -202,6 +202,9 @@ class SettingsState extends Equatable {
   final bool nightReminder;
   final bool kahfReminder;
 
+  /// Daily ayah / name of Allah / dua notifications.
+  final bool dailyReminder;
+
   const SettingsState({
     this.calculationMethod = CalculationMethods.karachi,
     this.quranFontSize = 24.0,
@@ -215,12 +218,13 @@ class SettingsState extends Equatable {
     this.customAsrMadhab,
     this.locationError,
     this.prayerOffsets = const {},
-    this.themeMode = 'system',
+    this.themeMode = 'light',
     this.quranMode = 'translation',
     this.audioSpeed = 1.0,
-    this.quranFont = 'amiri',
-    this.nightReminder = false,
-    this.kahfReminder = false,
+    this.quranFont = SettingsPrefs.defaultQuranFont,
+    this.nightReminder = true,
+    this.kahfReminder = true,
+    this.dailyReminder = true,
   });
 
   /// Effective Asr madhab: 'shafi' or 'hanafi'.
@@ -247,6 +251,7 @@ class SettingsState extends Equatable {
     String? quranFont,
     bool? nightReminder,
     bool? kahfReminder,
+    bool? dailyReminder,
   }) {
     return SettingsState(
       calculationMethod: calculationMethod ?? this.calculationMethod,
@@ -268,6 +273,7 @@ class SettingsState extends Equatable {
       quranFont: quranFont ?? this.quranFont,
       nightReminder: nightReminder ?? this.nightReminder,
       kahfReminder: kahfReminder ?? this.kahfReminder,
+      dailyReminder: dailyReminder ?? this.dailyReminder,
     );
   }
 
@@ -291,6 +297,7 @@ class SettingsState extends Equatable {
     quranFont,
     nightReminder,
     kahfReminder,
+    dailyReminder,
   ];
 }
 
@@ -419,7 +426,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
                 prefs.getString(SettingsPrefs.themeMode),
               )
               ? prefs.getString(SettingsPrefs.themeMode)!
-              : 'system',
+              : 'light',
       quranMode:
           SettingsPrefs.quranModes.contains(
                 prefs.getString(SettingsPrefs.quranMode),
@@ -429,14 +436,10 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       audioSpeed:
           SettingsPrefs.validSpeed(prefs.getDouble(SettingsPrefs.audioSpeed)) ??
           1.0,
-      quranFont:
-          SettingsPrefs.quranFonts.contains(
-                prefs.getString(SettingsPrefs.quranFont),
-              )
-              ? prefs.getString(SettingsPrefs.quranFont)!
-              : 'amiri',
-      nightReminder: prefs.getBool(SettingsPrefs.nightReminder) ?? false,
-      kahfReminder: prefs.getBool(SettingsPrefs.kahfReminder) ?? false,
+      quranFont: SettingsPrefs.quranFontOf(prefs),
+      nightReminder: prefs.getBool(SettingsPrefs.nightReminder) ?? true,
+      kahfReminder: prefs.getBool(SettingsPrefs.kahfReminder) ?? true,
+      dailyReminder: prefs.getBool(SettingsPrefs.dailyReminder) ?? true,
     );
   }
 
@@ -659,6 +662,9 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       case 'kahf':
         await prefs.setBool(SettingsPrefs.kahfReminder, event.enabled);
         emit(state.copyWith(kahfReminder: event.enabled));
+      case 'daily':
+        await prefs.setBool(SettingsPrefs.dailyReminder, event.enabled);
+        emit(state.copyWith(dailyReminder: event.enabled));
     }
   }
 
