@@ -48,8 +48,43 @@ void continueAsGuest(BuildContext context) {
   );
 }
 
+/// Route name of a sign-in opened with [signInAndReturn].
+const _returnRouteName = 'sign_in_and_return';
+
+/// Opens sign-in over the current screen. After signing in (or signing up
+/// from there) the user comes back to this screen instead of Home.
+Future<void> signInAndReturn(BuildContext context) => Navigator.of(context)
+    .push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: _returnRouteName),
+        builder: (_) => const SignInPage(returnOnSuccess: true),
+      ),
+    );
+
+/// Leaves the auth screens once signed in: back to where [signInAndReturn]
+/// was called, or a fresh Home.
+void leaveAuthFlow(BuildContext context, {required bool returnOnSuccess}) {
+  final navigator = Navigator.of(context);
+  if (returnOnSuccess) {
+    var passed = false;
+    navigator.popUntil((route) {
+      if (passed || route.isFirst) return true;
+      if (route.settings.name == _returnRouteName) passed = true;
+      return false;
+    });
+    return;
+  }
+  navigator.pushAndRemoveUntil(
+    MaterialPageRoute<void>(builder: (_) => const MainNavigationPage()),
+    (route) => false,
+  );
+}
+
 class SignInPage extends StatefulWidget {
-  const SignInPage({super.key});
+  const SignInPage({super.key, this.returnOnSuccess = false});
+
+  /// Opened by [signInAndReturn]: go back instead of to Home.
+  final bool returnOnSuccess;
 
   @override
   State<SignInPage> createState() => _SignInPageState();
@@ -116,10 +151,7 @@ class _SignInPageState extends State<SignInPage> {
     if (ModalRoute.of(context)?.isCurrent == false) return;
     final l10n = context.l10n;
     if (state is Authenticated) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const MainNavigationPage()),
-        (route) => false,
-      );
+      leaveAuthFlow(context, returnOnSuccess: widget.returnOnSuccess);
     } else if (state is AuthError) {
       showAppSnackBar(
         context,
@@ -261,7 +293,11 @@ class _SignInPageState extends State<SignInPage> {
                                   ? null
                                   : () => Navigator.of(context).push(
                                     MaterialPageRoute<void>(
-                                      builder: (_) => const SignUpPage(),
+                                      builder:
+                                          (_) => SignUpPage(
+                                            returnOnSuccess:
+                                                widget.returnOnSuccess,
+                                          ),
                                     ),
                                   ),
                         ),

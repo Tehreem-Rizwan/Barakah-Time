@@ -15,6 +15,7 @@ import '../../domain/entities/saved_verse.dart';
 import '../../domain/entities/spiritual_activity.dart';
 import 'app_init_status.dart';
 import 'firebase_service.dart';
+import 'leaderboard_service.dart';
 
 /// Cloud write operations used by repositories. All methods are
 /// fire-and-forget: they return immediately, do nothing when nobody is
@@ -539,6 +540,11 @@ class UserDataSyncService implements UserDataSync {
     final user = _user(uid);
     // Esaal-e-Sawab pages this user created (others' pages are kept).
     await MemorialRepository(db: () => _db).deleteAllFor((uid: uid, name: ''));
+    try {
+      await FirestoreLeaderboard.deleteAllFor(_db, uid);
+    } catch (e) {
+      debugPrint('Leaderboard cleanup failed: $e');
+    }
     for (final name in _subcollections) {
       final col = user.collection(name);
       while (true) {

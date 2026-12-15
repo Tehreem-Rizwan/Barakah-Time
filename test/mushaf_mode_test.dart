@@ -132,11 +132,11 @@ void main() {
   group('Quran font setting', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    test('defaults to Amiri, persists, rejects unknown, syncs', () async {
+    test('defaults to IndoPak, persists, rejects unknown, syncs', () async {
       final prefs = await SharedPreferences.getInstance();
       final bloc = SettingsBloc(prefs, countryCode: 'PK');
       addTearDown(bloc.close);
-      expect(bloc.state.quranFont, 'amiri');
+      expect(bloc.state.quranFont, SettingsPrefs.indoPakFont);
 
       bloc.add(const UpdateQuranFont('scheherazadeNew'));
       await bloc.stream.firstWhere((s) => s.quranFont == 'scheherazadeNew');

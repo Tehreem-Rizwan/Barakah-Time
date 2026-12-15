@@ -195,22 +195,22 @@ void main() {
   group('reminder settings', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    test('off by default, persisted and synced', () async {
+    test('on by default, persisted and synced', () async {
       final prefs = await SharedPreferences.getInstance();
       final bloc = SettingsBloc(prefs, countryCode: 'PK');
       addTearDown(bloc.close);
-      expect(bloc.state.nightReminder, isFalse);
-      expect(bloc.state.kahfReminder, isFalse);
+      expect(bloc.state.nightReminder, isTrue);
+      expect(bloc.state.kahfReminder, isTrue);
 
-      bloc.add(const ToggleRecitationReminder('kahf', true));
-      await bloc.stream.firstWhere((s) => s.kahfReminder);
-      expect(prefs.getBool(SettingsPrefs.kahfReminder), isTrue);
-      expect(SettingsPrefs.toCloud(prefs)['kahfReminder'], isTrue);
+      bloc.add(const ToggleRecitationReminder('kahf', false));
+      await bloc.stream.firstWhere((s) => !s.kahfReminder);
+      expect(prefs.getBool(SettingsPrefs.kahfReminder), isFalse);
+      expect(SettingsPrefs.toCloud(prefs)['kahfReminder'], isFalse);
 
       SharedPreferences.setMockInitialValues({});
       final other = await SharedPreferences.getInstance();
-      await SettingsPrefs.applyCloud(other, {'nightReminder': true});
-      expect(other.getBool(SettingsPrefs.nightReminder), isTrue);
+      await SettingsPrefs.applyCloud(other, {'nightReminder': false});
+      expect(other.getBool(SettingsPrefs.nightReminder), isFalse);
     });
   });
 }

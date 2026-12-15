@@ -5,11 +5,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../blocs/auth_bloc.dart';
 import '../../widgets/widgets.dart';
-import '../main_navigation_page.dart';
 import 'sign_in_page.dart';
 
 class SignUpPage extends StatefulWidget {
-  const SignUpPage({super.key});
+  const SignUpPage({super.key, this.returnOnSuccess = false});
+
+  /// Opened from a [signInAndReturn] sign-in: go back instead of to Home.
+  final bool returnOnSuccess;
 
   @override
   State<SignUpPage> createState() => _SignUpPageState();
@@ -96,10 +98,7 @@ class _SignUpPageState extends State<SignUpPage> {
           duration: const Duration(seconds: 6),
         );
       }
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const MainNavigationPage()),
-        (route) => false,
-      );
+      leaveAuthFlow(context, returnOnSuccess: widget.returnOnSuccess);
     } else if (state is AuthError) {
       showAppSnackBar(
         context,

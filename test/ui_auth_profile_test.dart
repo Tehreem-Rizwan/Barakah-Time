@@ -4,6 +4,7 @@ import 'package:barakah_time/core/services/firebase_service.dart';
 import 'package:barakah_time/core/services/supabase_service.dart';
 import 'package:barakah_time/core/utils/calculation_methods.dart';
 import 'package:barakah_time/presentation/blocs/auth_bloc.dart';
+import 'package:barakah_time/domain/entities/user.dart';
 import 'package:barakah_time/presentation/blocs/settings_bloc.dart';
 import 'package:barakah_time/presentation/pages/auth/sign_in_page.dart';
 import 'package:barakah_time/presentation/pages/auth/sign_up_page.dart';
@@ -83,6 +84,30 @@ Future<void> _pump(
   // Avoid pumpAndSettle: spinners animate forever.
   await tester.pump(const Duration(milliseconds: 100));
   expect(tester.takeException(), isNull);
+}
+
+class _SignInLaterBloc extends AuthBloc {
+  _SignInLaterBloc(SharedPreferences prefs)
+    : super(
+        prefs,
+        SupabaseService(idTokenProvider: () async => null),
+        FirebaseService(),
+      );
+
+  void signIn() {
+    // ignore: invalid_use_of_visible_for_testing_member
+    emit(
+      Authenticated(
+        UserEntity(
+          id: 'u1',
+          name: 'Amina',
+          email: 'amina@example.com',
+          memberSince: DateTime(2024),
+          totalQuranPoints: 0,
+        ),
+      ),
+    );
+  }
 }
 
 Future<AuthBloc> _authBloc() async {
@@ -351,6 +376,46 @@ void main() {
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('sign in and return', () {
+    Widget origin() => Scaffold(
+      body: Builder(
+        builder:
+            (context) => TextButton(
+              onPressed: () => signInAndReturn(context),
+              child: const Text('origin page'),
+            ),
+      ),
+    );
+
+    for (final viaSignUp in [false, true]) {
+      testWidgets('comes back to the page that asked'
+          '${viaSignUp ? ' (after sign up)' : ''}', (tester) async {
+        final bloc = _SignInLaterBloc(await SharedPreferences.getInstance());
+        addTearDown(bloc.close);
+        final l10n = AppLocalizations(const Locale('en'));
+        await _pump(tester, _app(origin(), const Locale('en'), authBloc: bloc));
+        await tester.tap(find.text('origin page'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.byType(SignInPage), findsOneWidget);
+        if (viaSignUp) {
+          final link = find.text(l10n.auth_sign_up).last;
+          await tester.ensureVisible(link);
+          await tester.tap(link);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(find.byType(SignUpPage), findsOneWidget);
+        }
+        bloc.signIn();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.byType(SignInPage), findsNothing);
+        expect(find.byType(SignUpPage), findsNothing);
+        expect(find.text('origin page'), findsOneWidget);
       });
     }
   });

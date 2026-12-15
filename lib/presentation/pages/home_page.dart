@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/constants/daily_ayats.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/services/audio_service.dart';
+import '../../data/repositories/daily_ayah_repository.dart';
 import '../../data/repositories/quran_repository.dart';
 import '../../domain/entities/prayer_times.dart';
 import '../../domain/entities/spiritual_pulse.dart';
@@ -18,6 +19,7 @@ import '../../injection_container.dart';
 import '../blocs/auth_bloc.dart';
 import '../blocs/prayer_bloc.dart';
 import '../blocs/pulse_bloc.dart';
+import '../blocs/quran_bloc.dart';
 import '../widgets/widgets.dart';
 import 'duas_page.dart';
 import 'hadith_pages.dart';
@@ -28,23 +30,13 @@ import 'prayer_times_page.dart';
 import 'profile_page.dart' show ProfilePage, UserAvatar;
 import 'pulse_page.dart';
 import 'qibla_page.dart';
+import 'quran_goal_page.dart' show QuranGoalCard;
 import 'quran_page.dart';
 import 'ramadan_page.dart';
 import 'recitation_card.dart';
+import 'surah_detail_page.dart' show isLtrLanguage;
 import 'tasbeeh_page.dart';
 import 'tools_grid_page.dart';
-
-/// Number of daily ayats shown in the slider (starting from today's ayat).
-const int _ayatsShown = 5;
-
-/// Index of today's ayat; changes every calendar day.
-int dailyAyatStartIndex(DateTime now, int count) {
-  if (count == 0) return 0;
-  final start = DateTime.utc(now.year, 1, 1);
-  final today = DateTime.utc(now.year, now.month, now.day);
-  final dayOfYear = today.difference(start).inDays;
-  return (now.year * 366 + dayOfYear) % count;
-}
 
 /// l10n key of the time-of-day greeting for [now].
 String homeGreetingKey(DateTime now) {
@@ -127,12 +119,21 @@ class HomePage extends StatelessWidget {
             gap(AppSpacing.vXl),
             padded(
               SectionHeader(
+                title: l10n.translate('quran_goal_title'),
+                icon: Icons.menu_book_rounded,
+              ),
+            ),
+            gap(AppSpacing.vMd),
+            padded(const QuranGoalCard()),
+            gap(AppSpacing.vXl),
+            padded(
+              SectionHeader(
                 title: l10n.daily_ayats,
                 icon: Icons.format_quote_rounded,
               ),
             ),
             gap(AppSpacing.vMd),
-            const SliverToBoxAdapter(child: _DailyAyatCarousel()),
+            padded(const _DailyAyatCarousel()),
             gap(AppSpacing.vXl),
             padded(SectionHeader(title: l10n.pulse, icon: Icons.bolt_rounded)),
             gap(AppSpacing.vMd),
@@ -608,6 +609,8 @@ class _QuickActionTile extends StatelessWidget {
 // Daily ayat
 // ---------------------------------------------------------------------------
 
+/// Today's ayah: a new one every day, in the user's translation language
+/// and Quran script.
 class _DailyAyatCarousel extends StatefulWidget {
   const _DailyAyatCarousel();
 
@@ -616,85 +619,81 @@ class _DailyAyatCarousel extends StatefulWidget {
 }
 
 class _DailyAyatCarouselState extends State<_DailyAyatCarousel> {
-  final PageController _controller = PageController(viewportFraction: 0.88);
-  int _page = 0;
+  Future<DailyAyat?>? _future;
+  String? _futureKey;
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  Future<DailyAyat?> _load(String language, bool indoPak) {
+    final now = DateTime.now();
+    final key = '${now.year}-${now.month}-${now.day}|$language|$indoPak';
+    if (key != _futureKey || _future == null) {
+      _futureKey = key;
+      _future =
+          sl.isRegistered<DailyAyahRepository>()
+              ? sl<DailyAyahRepository>().forDay(
+                now,
+                translationLanguage: language,
+                indoPak: indoPak,
+              )
+              : Future.value(null);
+    }
+    return _future!;
   }
 
   @override
   Widget build(BuildContext context) {
-    if (dailyAyats.isEmpty) return const SizedBox.shrink();
-    // Today's ayat comes first; the slider continues from there.
-    final start = dailyAyatStartIndex(DateTime.now(), dailyAyats.length);
-    final count =
-        dailyAyats.length < _ayatsShown ? dailyAyats.length : _ayatsShown;
+    String language;
+    try {
+      language = context.select<QuranBloc, String>(
+        (b) => b.translationLanguage,
+      );
+    } catch (_) {
+      // No QuranBloc above (some tests): the default translation language.
+      language = QuranBloc.defaultTranslationLanguage;
+    }
+    final indoPak = quranFontOf(context) == AppFonts.indoPakFont;
     // Grow with the user's text size so the preview never clips.
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
-
-    return Column(
-      children: [
-        SizedBox(
+    return FutureBuilder<DailyAyat?>(
+      future: _load(language, indoPak),
+      builder: (context, snapshot) {
+        final ayat = snapshot.data;
+        if (ayat == null) return const SizedBox.shrink();
+        return SizedBox(
           height: 190.h * scale,
-          child: PageView.builder(
-            controller: _controller,
-            itemCount: count,
-            onPageChanged: (i) => setState(() => _page = i),
-            itemBuilder: (context, index) {
-              final ayatIndex = (start + index) % dailyAyats.length;
-              return Padding(
-                padding: AppSpacing.symmetric(horizontal: 6),
-                child: _DailyAyatCard(
-                  ayat: dailyAyats[ayatIndex],
-                  mediaId: 'daily_ayat_$ayatIndex',
-                ),
-              );
-            },
+          child: _DailyAyatCard(
+            ayat: ayat,
+            translationLanguage: language,
+            mediaId: 'daily_ayat_${ayat.ayah}',
           ),
-        ),
-        SizedBox(height: AppSpacing.vMd),
-        ExcludeSemantics(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < count; i++)
-                AnimatedContainer(
-                  duration: AppDurations.medium,
-                  curve: AppDurations.curve,
-                  margin: AppSpacing.symmetric(horizontal: 3),
-                  width: i == _page ? 18.w : 6.w,
-                  height: 6.w,
-                  decoration: BoxDecoration(
-                    color:
-                        i == _page
-                            ? AppColors.secondaryGold
-                            : AppColors.glassStrokeStrong,
-                    borderRadius: AppRadius.pillAll,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
 
 class _DailyAyatCard extends StatelessWidget {
-  const _DailyAyatCard({required this.ayat, required this.mediaId});
+  const _DailyAyatCard({
+    required this.ayat,
+    required this.mediaId,
+    this.translationLanguage,
+  });
 
   final DailyAyat ayat;
   final String mediaId;
+  final String? translationLanguage;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     return AppCard(
-      onTap: () => showDailyAyahSheet(context, ayat, mediaId),
+      onTap:
+          () => showDailyAyahSheet(
+            context,
+            ayat,
+            mediaId,
+            translationLanguage: translationLanguage,
+          ),
       semanticLabel: l10n.read_full_ayah,
       padding: AppSpacing.all(16),
       child: Column(
@@ -738,6 +737,9 @@ class _DailyAyatCard extends StatelessWidget {
                 Flexible(
                   child: TranslationText(
                     ayat.translation,
+                    isLtr: isLtrLanguage(
+                      translationLanguage ?? context.l10n.locale.languageCode,
+                    ),
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -761,8 +763,9 @@ class _DailyAyatCard extends StatelessWidget {
 Future<void> showDailyAyahSheet(
   BuildContext context,
   DailyAyat ayat,
-  String mediaId,
-) {
+  String mediaId, {
+  String? translationLanguage,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -778,6 +781,7 @@ Future<void> showDailyAyahSheet(
                 ayat: ayat,
                 mediaId: mediaId,
                 controller: controller,
+                translationLanguage: translationLanguage,
               ),
         ),
   );
@@ -788,11 +792,13 @@ class _AyahSheetBody extends StatelessWidget {
     required this.ayat,
     required this.mediaId,
     required this.controller,
+    this.translationLanguage,
   });
 
   final DailyAyat ayat;
   final String mediaId;
   final ScrollController controller;
+  final String? translationLanguage;
 
   @override
   Widget build(BuildContext context) {
@@ -814,9 +820,11 @@ class _AyahSheetBody extends StatelessWidget {
         SizedBox(height: AppSpacing.vLg),
         ArabicText(ayat.arabic, fontSize: 26.sp, textAlign: TextAlign.center),
         SizedBox(height: AppSpacing.vLg),
-        // The daily ayat translations are English text.
         TranslationText(
           ayat.translation,
+          isLtr: isLtrLanguage(
+            translationLanguage ?? context.l10n.locale.languageCode,
+          ),
           textAlign: TextAlign.center,
           style: textTheme.bodyLarge?.copyWith(color: AppColors.textMain),
         ),
@@ -853,7 +861,7 @@ class _AyahSheetBody extends StatelessWidget {
                         // Real recitation of the full ayah, then its
                         // translation read by a person when available.
                         final translation = QuranRepository.translationAudioUrl(
-                          l10n.locale.languageCode,
+                          translationLanguage ?? l10n.locale.languageCode,
                           ayat.ayah,
                         );
                         audio.playList(

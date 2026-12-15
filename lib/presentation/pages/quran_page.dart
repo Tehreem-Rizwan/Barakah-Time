@@ -11,7 +11,9 @@ import '../widgets/widgets.dart';
 import '../../core/constants/quran_meta.dart';
 import '../../core/utils/quran_marks.dart';
 import 'quran_search_page.dart';
+import 'khatam_section.dart';
 import 'surah_detail_page.dart';
+import '../../data/repositories/khatam_repository.dart' show resumePosition;
 
 /// Filters [surahs] by Arabic name, English name, English meaning or number.
 List<Surah> filterSurahs(List<Surah> surahs, String rawQuery) {
@@ -69,6 +71,10 @@ class _QuranPageState extends State<QuranPage> {
         builder: (_) => SurahDetailPage(surah: surah, initialAyah: ayah),
       ),
     );
+    _refreshLastRead();
+  }
+
+  void _refreshLastRead() {
     if (mounted) setState(() => _lastRead = QuranLastRead.load());
   }
 
@@ -256,7 +262,14 @@ class _QuranPageState extends State<QuranPage> {
   Widget _buildList(BuildContext context, List<Surah> surahs) {
     final l10n = context.l10n;
     final visible = filterSurahs(surahs, _query);
-    final lastRead = _lastRead;
+    final saved = _lastRead;
+    // Read to the end of a surah: carry on with the next one.
+    final lastRead =
+        saved == null
+            ? null
+            : switch (resumePosition(saved.surah, saved.ayah)) {
+              (final surah, final ayah) => QuranLastRead(surah, ayah),
+            };
     Surah? lastSurah;
     if (lastRead != null && _query.isEmpty) {
       for (final s in surahs) {
@@ -289,6 +302,16 @@ class _QuranPageState extends State<QuranPage> {
                   surah: lastSurah,
                   ayah: lastRead!.ayah,
                   onTap: () => _open(lastSurah!, ayah: lastRead.ayah),
+                ),
+              ),
+            ),
+          if (_query.isEmpty)
+            SliverPadding(
+              padding: AppSpacing.only(start: 24, end: 24, top: 8, bottom: 8),
+              sliver: SliverToBoxAdapter(
+                child: KhatamSection(
+                  surahs: surahs,
+                  onReturn: _refreshLastRead,
                 ),
               ),
             ),

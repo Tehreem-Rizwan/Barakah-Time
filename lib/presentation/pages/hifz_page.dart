@@ -84,6 +84,12 @@ class _HifzPageState extends State<HifzPage> {
     super.dispose();
   }
 
+  /// End-of-ayah marker in the style of the font the ayah is drawn in.
+  String _marker(int i) => ayahMarker(
+    _ayahs[i].numberInSurah,
+    indoPak: quranFontFor(context, _ayahs[i].text) == AppFonts.indoPakFont,
+  );
+
   List<String> _wordsOf(int i) =>
       _words.putIfAbsent(i, () => HifzWords.split(_ayahs[i].text));
 
@@ -605,7 +611,7 @@ class _HifzPageState extends State<HifzPage> {
                         ? Border.all(color: AppColors.secondaryGold, width: 1.5)
                         : null,
                 child: ArabicText(
-                  '${_ayahs[i].text}${ayahMarker(_ayahs[i].numberInSurah)}',
+                  '${_ayahs[i].text}${_marker(i)}',
                   fontSize: 24.sp,
                   height: 2.2,
                   color: playing ? AppColors.secondaryGold : null,
@@ -674,7 +680,7 @@ class _HifzPageState extends State<HifzPage> {
     final words = _wordsOf(i);
     final shownText =
         test.revealed
-            ? '${_ayahs[i].text}${ayahMarker(_ayahs[i].numberInSurah)}'
+            ? '${_ayahs[i].text}${_marker(i)}'
             // A one-word ayah (e.g. طه) would show the whole answer.
             : words.length <= 1
             ? '…'
@@ -864,7 +870,7 @@ class _HifzPageState extends State<HifzPage> {
                 ),
               ),
             ArabicText(
-              ayahMarker(_ayahs[i].numberInSurah).trim(),
+              _marker(i).trim(),
               fontSize: 22.sp,
               height: 2,
               color: AppColors.secondaryGold,

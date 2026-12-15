@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.12+31
+version: 1.0.17+36
 
 environment:
   sdk: ^3.7.0
@@ -110,6 +110,14 @@ flutter:
   assets:
     - assets/images/brand_mark.png
     - assets/quran/
+    - assets/licenses/
+
+  # IndoPak Quran font (DigitalKhatt, SIL OFL 1.1), used with
+  # assets/quran/quran_indopak.json (see tool/gen_indopak.py).
+  fonts:
+    - family: DigitalKhattIndoPak
+      fonts:
+        - asset: assets/fonts/DigitalKhattIndoPak.otf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

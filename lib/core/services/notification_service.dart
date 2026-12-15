@@ -61,6 +61,7 @@ abstract final class ReminderGroups {
   static const int ramadan = 1000;
   static const int memorials = 2000;
   static const int recitations = 3000;
+  static const int daily = 4000;
 }
 
 /// Payload of prayer notifications: `prayer:<key>` (e.g. `prayer:fajr`).
@@ -451,7 +452,8 @@ class NotificationService {
     try {
       await _cancelGroup(base);
       final exact = await canScheduleExactAlarms();
-      const details = NotificationDetails(
+      // Expandable, so longer texts (an ayah, a dua) show in full.
+      NotificationDetails details(String body) => NotificationDetails(
         android: AndroidNotificationDetails(
           defaultChannelId,
           'Prayer times',
@@ -459,9 +461,10 @@ class NotificationService {
           importance: Importance.high,
           priority: Priority.high,
           category: AndroidNotificationCategory.reminder,
+          styleInformation: BigTextStyleInformation(body),
         ),
-        iOS: DarwinNotificationDetails(presentSound: true),
-        macOS: DarwinNotificationDetails(presentSound: true),
+        iOS: const DarwinNotificationDetails(presentSound: true),
+        macOS: const DarwinNotificationDetails(presentSound: true),
       );
       final future =
           items.where((r) => r.time.isAfter(now)).toList()
@@ -472,7 +475,7 @@ class NotificationService {
         await _plugin.zonedSchedule(
           id: base + i,
           scheduledDate: tz.TZDateTime.from(r.time, tz.local),
-          notificationDetails: details,
+          notificationDetails: details(r.body),
           androidScheduleMode:
               exact
                   ? AndroidScheduleMode.exactAllowWhileIdle

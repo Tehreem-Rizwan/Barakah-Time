@@ -35,6 +35,15 @@ class QuranBundle {
   static const audioEdition = 'ar.alafasy';
 
   Future<Map<String, dynamic>?>? _quran;
+  Future<List<String>?>? _indoPak;
+
+  /// The 6236 ayahs in IndoPak script (DigitalKhatt text, ayah numbering
+  /// as [arabicEdition]; no bismillah prefix on first ayahs), or null.
+  Future<List<String>?> indoPak() =>
+      _indoPak ??= () async {
+        final data = await _load('$dir/quran_indopak.json');
+        return data is List && data.length == 6236 ? data.cast<String>() : null;
+      }();
   final Map<String, Future<List?>> _translations = {};
 
   static Object? _decode(String raw) => json.decode(raw);

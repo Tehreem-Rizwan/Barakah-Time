@@ -1,3 +1,4 @@
+import 'dart:convert';
 // QA sweep: pumps every screen that can be built without Firebase/network in
 // all five locales on a small phone (360x640 logical px) at text scale 1.0
 // and 1.3, scrolls every scrollable to the end and opens the main sheets,
@@ -31,6 +32,11 @@ import 'package:barakah_time/data/repositories/tafsir_repository.dart';
 import 'package:barakah_time/data/repositories/word_by_word_repository.dart';
 import 'package:barakah_time/presentation/pages/hadith_pages.dart';
 import 'package:barakah_time/presentation/pages/quran_search_page.dart';
+import 'package:barakah_time/presentation/pages/quran_goal_page.dart';
+import 'package:barakah_time/presentation/pages/leaderboard_section.dart';
+import 'package:barakah_time/core/services/leaderboard_service.dart';
+import 'package:barakah_time/data/repositories/quran_reading_repository.dart';
+import 'package:barakah_time/data/repositories/khatam_repository.dart';
 import 'package:barakah_time/domain/entities/ayah.dart';
 import 'package:barakah_time/domain/entities/prayer_times.dart';
 import 'package:barakah_time/domain/entities/saved_verse.dart';
@@ -226,6 +232,7 @@ class _FakeQuranRepository extends QuranRepository {
             'In the name of Allah, the Entirely Merciful, the Especially '
             'Merciful. All praise is due to Allah, Lord of the worlds.',
         numberInSurah: i,
+        audio: 'https://example.test/$i.mp3',
         juz: 1,
         manzil: 1,
         // Two mushaf pages, to exercise the page grouping.
@@ -269,10 +276,45 @@ class _FakeQuranRepository extends QuranRepository {
 }
 
 class _FakeAudio implements AudioService {
+  /// Playback requests, and controllable state for tests that act as if
+  /// something is playing.
+  final lists = <({List<String> urls, String? mediaId})>[];
+  final urls = <String>[];
+  AudioStatus current = AudioStatus.idle;
+  int? index;
+  final _status = StreamController<AudioStatus>.broadcast();
+  final _index = StreamController<int?>.broadcast();
+
+  void emit(AudioStatus status, int? i) {
+    current = status;
+    index = i;
+    _status.add(status);
+    _index.add(i);
+  }
+
   @override
-  AudioStatus get status => AudioStatus.idle;
+  Future<void> playList(
+    List<String> urls, {
+    String? title,
+    String? artist,
+    String? mediaId,
+    int repeat = 1,
+  }) async => lists.add((urls: urls, mediaId: mediaId));
   @override
-  Stream<AudioStatus> get statusStream => Stream.value(AudioStatus.idle);
+  Future<void> playUrl(
+    String url, {
+    String? title,
+    String? artist,
+    String? mediaId,
+  }) async => urls.add(url);
+  @override
+  Future<void> pause() async {}
+  @override
+  Future<void> resume() async {}
+  @override
+  AudioStatus get status => current;
+  @override
+  Stream<AudioStatus> get statusStream => _status.stream;
   @override
   Stream<String> get errorStream => const Stream.empty();
   @override
@@ -280,9 +322,9 @@ class _FakeAudio implements AudioService {
   @override
   Stream<Duration?> get durationStream => const Stream.empty();
   @override
-  Stream<int?> get currentIndexStream => const Stream.empty();
+  Stream<int?> get currentIndexStream => _index.stream;
   @override
-  int? get currentIndex => null;
+  int? get currentIndex => index;
   @override
   Stream<int> get repeatPassStream => const Stream.empty();
   @override
@@ -290,7 +332,7 @@ class _FakeAudio implements AudioService {
   @override
   int get repeatTotal => 1;
   @override
-  String? get currentMediaId => null;
+  String? get currentMediaId => current.mediaId;
   @override
   Future<void> stop() async {}
   @override
@@ -442,6 +484,62 @@ class _FakeSearch extends QuranSearch {
   ];
 }
 
+class _FakeLeaderboard implements Leaderboard {
+  final friends = <LeaderboardEntry>[
+    const LeaderboardEntry(
+      uid: 'f1',
+      name: 'Fatima Zahra Abdul-Rahman Al-Hashimi',
+      seconds: 5400,
+      ayahs: 120,
+      hasanat: 98000,
+    ),
+    const LeaderboardEntry(uid: 'f2', name: 'Ali', seconds: 300, hasanat: 900),
+  ];
+  final added = <String>[];
+  LeaderboardEntry? me;
+
+  @override
+  Future<String?> myCode(String uid) async => 'AB3XYZ';
+
+  @override
+  Future<void> publish(
+    String uid, {
+    required String name,
+    required DateTime now,
+    required int seconds,
+    required int ayahs,
+    required int hasanat,
+  }) async {
+    me = LeaderboardEntry(
+      uid: uid,
+      name: name,
+      seconds: seconds,
+      ayahs: ayahs,
+      hasanat: hasanat,
+      isMe: true,
+    );
+  }
+
+  @override
+  Future<AddFriendResult> addFriend(String uid, String code) async {
+    if (code == 'AB3XYZ') return AddFriendResult.yourOwnCode;
+    if (code != 'FRND22') return AddFriendResult.notFound;
+    added.add(code);
+    friends.add(const LeaderboardEntry(uid: 'f3', name: 'Ammi', seconds: 60));
+    return AddFriendResult.added;
+  }
+
+  @override
+  Future<void> removeFriend(String uid, String friendUid) async =>
+      friends.removeWhere((e) => e.uid == friendUid);
+
+  @override
+  Future<List<LeaderboardEntry>?> entries(
+    String uid, {
+    required DateTime now,
+  }) async => [if (me != null) me!, ...friends];
+}
+
 class _Screen {
   const _Screen(
     this.name,
@@ -474,6 +572,41 @@ Future<void> _registerServices() async {
   sl.registerSingleton<TafsirRepository>(_FakeTafsir());
   sl.registerSingleton<HadithRepository>(_FakeHadith());
   sl.registerSingleton<QuranSearch>(_FakeSearch());
+  // Some reading this week, so the goal card, week dots and streak show.
+  final now = DateTime.now();
+  String day(int ago) => QuranReadingRepository.dayKey(
+    DateTime(now.year, now.month, now.day - ago),
+  );
+  await _prefs.setString(
+    QuranReadingRepository.logKey,
+    jsonEncode({
+      day(0): {
+        's': 190,
+        'a': [1, 2, 3],
+        'h': 1230,
+      },
+      day(1): {
+        's': 400,
+        'a': [4, 5],
+        'h': 800,
+      },
+      day(2): {
+        's': 360,
+        'a': [6],
+        'h': 420,
+      },
+    }),
+  );
+  sl.registerSingleton<QuranReadingRepository>(QuranReadingRepository(_prefs));
+  sl.registerSingleton<Leaderboard>(_FakeLeaderboard());
+  await _prefs.setString(
+    KhatamRepository.key,
+    jsonEncode([
+      {'id': 'k1', 'n': 'Ramadan khatam 1447', 's': 2, 'a': 3, 'c': 1, 'u': 1},
+      {'id': 'k2', 'n': 'Regular', 's': 18, 'a': 5, 'u': 2},
+    ]),
+  );
+  sl.registerSingleton<KhatamRepository>(KhatamRepository(_prefs));
   sl.registerSingleton<AudioService>(_FakeAudio());
   sl.registerSingleton<LocationService>(LocationService());
   sl.registerSingleton<AdhanService>(AdhanService());
@@ -690,6 +823,65 @@ final _screens = <_Screen>[
     },
   ),
   _Screen('Duas', () => const DuasPage()),
+  _Screen(
+    'QuranGoal(leaderboard guest)',
+    () => const QuranGoalPage(leaderboard: LeaderboardSection()),
+    interact: (tester, ctx, l10n) async {
+      await _scrollAll(tester, ctx, 'leaderboard sign in');
+      expect(
+        find.text(l10n.translate('leaderboard_sign_in')),
+        findsOneWidget,
+      );
+    },
+  ),
+  _Screen(
+    'QuranGoal(leaderboard)',
+    () => const QuranGoalPage(leaderboard: LeaderboardSection()),
+    auth: _Auth.signedIn,
+    interact: (tester, ctx, l10n) async {
+      ctx.step = 'leaderboard list';
+      final board = sl<Leaderboard>() as _FakeLeaderboard;
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(board.me?.name, 'Muhammad');
+      expect(board.me?.seconds, 190 + 400 + 360);
+      await _scrollAll(tester, ctx, 'leaderboard');
+      ctx.step = 'add friend';
+      final add = find.text(l10n.translate('leaderboard_add'));
+      await tester.ensureVisible(add.first);
+      await _tap(tester, add.first);
+      await tester.enterText(find.byType(TextField).last, 'frnd22');
+      await _tap(tester, find.text(l10n.translate('leaderboard_add')).last);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(board.added, ['FRND22']);
+      expect(find.text('Ammi'), findsOneWidget);
+      ctx.step = 'remove friend';
+      await tester.longPress(find.text('Ali'));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text(l10n.translate('leaderboard_remove')).last);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Ali'), findsNothing);
+      board.friends
+        ..removeWhere((e) => e.uid == 'f3')
+        ..add(const LeaderboardEntry(uid: 'f2', name: 'Ali', seconds: 300));
+      board.added.clear();
+    },
+  ),
+  _Screen(
+    'QuranGoal',
+    () => const QuranGoalPage(),
+    interact: (tester, ctx, l10n) async {
+      ctx.step = 'change the goal';
+      final repo = sl<QuranReadingRepository>();
+      expect(repo.streak(DateTime.now()), 2);
+      await _tap(
+        tester,
+        find.text(l10n.translate('quran_goal_minutes').replaceAll('{n}', '2')),
+      );
+      expect(repo.goalMinutes, 2);
+      expect(repo.streak(DateTime.now()), 3);
+      await _scrollAll(tester, ctx, 'goal page');
+    },
+  ),
   _Screen(
     '99Names',
     () => const NamesOfAllahPage(),
@@ -980,6 +1172,49 @@ final _screens = <_Screen>[
   _Screen('SavedVerses', () => const SavedVersesPage()),
   _Screen('ActivityHistory', () => const ActivityHistoryPage()),
   _Screen('Quran', () => const QuranPage()),
+  _Screen(
+    'Quran(khatams)',
+    () => const QuranPage(),
+    interact: (tester, ctx, l10n) async {
+      final repo = sl<KhatamRepository>();
+      expect(find.text('Regular'), findsOneWidget);
+      ctx.step = 'new khatam';
+      final add = find.text(l10n.translate('khatam_new'));
+      await tester.ensureVisible(add);
+      await _tap(tester, add);
+      await tester.enterText(find.byType(TextField).last, 'Family khatam');
+      await _scrollAll(tester, ctx, 'new khatam dialog');
+      await _tap(tester, find.text(l10n.save).last);
+      expect(repo.all.map((k) => k.name), contains('Family khatam'));
+      final added = repo.all.firstWhere((k) => k.name == 'Family khatam');
+      expect((added.surah, added.ayah), (1, 1));
+      await _scrollAll(tester, ctx, 'khatams');
+      ctx.step = 'delete khatam';
+      await repo.remove(added.id);
+      await tester.pump();
+      expect(find.text('Family khatam'), findsNothing);
+    },
+  ),
+  _Screen(
+    'SurahDetail(khatam place)',
+    () => SurahDetailPage(surah: _surahs[1], initialAyah: 3, khatamId: 'k1'),
+    interact: (tester, ctx, l10n) async {
+      final repo = sl<KhatamRepository>();
+      expect(find.textContaining('Ramadan khatam 1447'), findsOneWidget);
+      ctx.step = 'place follows reading';
+      // Opening at ayah 3 isn't reading yet: nothing moves.
+      await tester.pump(const Duration(seconds: 3));
+      expect(repo.byId('k1')!.ayah, 3);
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -6000));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      expect(repo.byId('k1')!.surah, 2);
+      expect(repo.byId('k1')!.ayah, 7);
+      expect(QuranLastRead.load()?.ayah, 7);
+      expect(sl<KhatamRepository>().byId('k2')!.surah, 18);
+      await repo.moveTo('k1', 2, 3);
+    },
+  ),
   _Screen('SurahDetail', () => SurahDetailPage(surah: _surahs[1])),
   _Screen(
     'SurahDetail(word by word + tafsir)',
@@ -1042,6 +1277,40 @@ final _screens = <_Screen>[
     ),
   ),
   _Screen(
+    'SurahDetail(auto play)',
+    () => SurahDetailPage(surah: _surahs[1]),
+    interact: (tester, ctx, l10n) async {
+      final audio = sl<AudioService>() as _FakeAudio;
+      ctx.step = 'auto play from the first ayah';
+      await _tap(tester, find.byTooltip(l10n.play).first);
+      expect(audio.lists, hasLength(1));
+      expect(audio.lists.single.mediaId, 'surah_2');
+      expect(audio.lists.single.urls, hasLength(7));
+      ctx.step = 'follows the ayah being recited';
+      audio.emit(const AudioStatus(mediaId: 'surah_2', isPlaying: true), 4);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      // Ayah 5 is on screen with a pause button.
+      expect(
+        find.descendant(
+          of: find.byType(ListView),
+          matching: find.byTooltip(l10n.pause),
+        ),
+        findsOneWidget,
+      );
+      ctx.step = 'auto play off: one ayah only';
+      audio.emit(AudioStatus.idle, null);
+      await tester.pump();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 4000));
+      await tester.pump(const Duration(milliseconds: 300));
+      await _tap(tester, find.text(l10n.translate('quran_auto_play')));
+      await _tap(tester, find.byTooltip(l10n.play).first);
+      expect(audio.urls, ['https://example.test/1.mp3']);
+      expect(audio.lists, hasLength(1));
+    },
+  ),
+  _Screen(
     'SurahDetail(mushaf)',
     () => SurahDetailPage(surah: _surahs[1]),
     interact: (tester, ctx, l10n) async {
@@ -1053,17 +1322,23 @@ final _screens = <_Screen>[
       await tester.drag(find.byType(Scrollable).last, const Offset(0, 2000));
       await tester.pumpAndSettle();
       final page = find.byWidgetPredicate(
-        (w) => w is RichText && w.text.toPlainText().contains('\uFD3F'),
+        (w) =>
+            w is RichText &&
+            (w.text.toPlainText().contains('\uFD3F') ||
+                w.text.toPlainText().contains('\u06DD')),
       );
       await tester.ensureVisible(page.first);
       await tester.pumpAndSettle();
       // Page cards can be taller than the screen: tap the first words
       // (top right, the text is right-to-left), past the gold "الجزء ١"
       // label that opens the para.
-      await tester.tapAt(
-        tester.getTopRight(page.first) + const Offset(-130, 24),
-      );
-      await tester.pumpAndSettle();
+      // Where the label ends depends on the font and text scale: try a few
+      // spots along the first line.
+      for (final dx in const [-130.0, -170.0, -210.0, -250.0]) {
+        await tester.tapAt(tester.getTopRight(page.first) + Offset(dx, 24));
+        await tester.pumpAndSettle();
+        if (find.text(l10n.play_from_here).evaluate().isNotEmpty) break;
+      }
       expect(find.text(l10n.play_from_here), findsOneWidget);
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
