@@ -149,8 +149,8 @@ void main() {
         final l10n = AppLocalizations(locale);
         await _pump(tester, _app(const OnboardingPage(), locale));
 
-        expect(find.text(l10n.onboarding_pulse_title), findsOneWidget);
-        expect(find.text(l10n.onboarding_pulse_desc), findsOneWidget);
+        expect(find.text(l10n.onboarding_prayer_title), findsOneWidget);
+        expect(find.text(l10n.onboarding_prayer_desc), findsOneWidget);
         expect(find.text(l10n.onboarding_next), findsOneWidget);
         expect(find.text(l10n.skip), findsOneWidget);
         expect(find.text('NEXT'), findsNothing);
@@ -164,7 +164,10 @@ void main() {
         await tester.tap(find.text(l10n.onboarding_next));
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
-        expect(find.text(l10n.onboarding_prayer_title), findsOneWidget);
+        expect(
+          find.text(l10n.translate('onboarding_quran_title')),
+          findsOneWidget,
+        );
 
         await tester.tap(find.text(l10n.onboarding_next));
         await tester.pump();

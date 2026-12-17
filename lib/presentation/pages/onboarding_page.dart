@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -9,7 +10,9 @@ import '../../core/localization/app_localizations.dart';
 import '../../core/services/entry_route.dart';
 import '../widgets/widgets.dart';
 import '../blocs/auth_bloc.dart';
+import 'first_run_prompts.dart';
 import 'main_navigation_page.dart';
+import 'onboarding_illustrations.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key, this.nextPage});
@@ -30,6 +33,16 @@ class _OnboardingPageState extends State<OnboardingPage> {
   static const int _pageCount = 4;
 
   @override
+  void initState() {
+    super.initState();
+    // The location dialog appears over onboarding on first launch; ask for
+    // notifications (adhan) right after it instead of later on Home.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(FirstRunPrompts.run(context));
+    });
+  }
+
+  @override
   void dispose() {
     _pageController.dispose();
     super.dispose();
@@ -37,24 +50,24 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   List<OnboardingData> _pages(AppLocalizations l10n) => [
     OnboardingData(
-      title: l10n.onboarding_pulse_title,
-      description: l10n.onboarding_pulse_desc,
-      icon: Icons.bolt,
-    ),
-    OnboardingData(
       title: l10n.onboarding_prayer_title,
       description: l10n.onboarding_prayer_desc,
-      icon: Icons.mosque,
+      art: OnboardingArt.prayer,
+    ),
+    OnboardingData(
+      title: l10n.translate('onboarding_quran_title'),
+      description: l10n.translate('onboarding_quran_desc'),
+      art: OnboardingArt.quran,
     ),
     OnboardingData(
       title: l10n.onboarding_inspiration_title,
       description: l10n.onboarding_inspiration_desc,
-      icon: Icons.auto_awesome,
+      art: OnboardingArt.dhikr,
     ),
     OnboardingData(
       title: l10n.translate('onboarding_privacy_title'),
       description: l10n.translate('onboarding_privacy_desc'),
-      icon: Icons.verified_user_outlined,
+      art: OnboardingArt.privacy,
     ),
   ];
 
@@ -102,21 +115,43 @@ class _OnboardingPageState extends State<OnboardingPage> {
           // Fixed-height row so the layout doesn't jump on the last page.
           SizedBox(
             height: AppSizes.minTapTarget,
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child:
-                  isLast
-                      ? null
-                      : Padding(
-                        padding: EdgeInsetsDirectional.only(end: AppSpacing.sm),
-                        child: TextButton(
-                          onPressed: _finishOnboarding,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.textSecondary,
-                          ),
-                          child: Text(l10n.skip),
-                        ),
+            child: Padding(
+              padding: EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  SizedBox(width: AppSpacing.sm),
+                  ExcludeSemantics(
+                    child: Image.asset(
+                      'assets/images/brand_mark.png',
+                      width: 28.r,
+                      height: 28.r,
+                      errorBuilder: (_, _, _) => SizedBox(width: 28.r),
+                    ),
+                  ),
+                  SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      l10n.app_name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.secondaryGold,
                       ),
+                    ),
+                  ),
+                  if (!isLast)
+                    TextButton(
+                      onPressed: _finishOnboarding,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.textSecondary,
+                      ),
+                      child: Text(l10n.skip),
+                    ),
+                ],
+              ),
             ),
           ),
           Expanded(
@@ -177,11 +212,14 @@ class _OnboardingBody extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Shrink the illustration on short screens / landscape.
-        final circle = math.max(
-          72.0,
-          math.min(200.w, constraints.maxHeight * 0.4),
+        // The picture takes about half the height; smaller on short
+        // screens, landscape and large text so the words still fit.
+        final maxWidth = constraints.maxWidth - 2 * AppSpacing.xxl;
+        final height = math.max(
+          120.0,
+          math.min(380.h, constraints.maxHeight * 0.6),
         );
+        final width = math.min(maxWidth, height * 0.82);
         return SingleChildScrollView(
           padding: EdgeInsetsDirectional.symmetric(
             horizontal: AppSpacing.xxl,
@@ -197,21 +235,10 @@ class _OnboardingBody extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  width: circle,
-                  height: circle,
-                  decoration: BoxDecoration(
-                    color: AppColors.secondaryGold.withValues(alpha: 0.08),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.secondaryGold.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  child: Icon(
-                    data.icon,
-                    size: circle * 0.5,
-                    color: AppColors.secondaryGold,
-                  ),
+                OnboardingIllustration(
+                  art: data.art,
+                  width: width,
+                  height: height,
                 ),
                 SizedBox(height: AppSpacing.vXxl),
                 Semantics(
@@ -264,10 +291,10 @@ class _Indicator extends StatelessWidget {
 class OnboardingData {
   final String title;
   final String description;
-  final IconData icon;
+  final OnboardingArt art;
   const OnboardingData({
     required this.title,
     required this.description,
-    required this.icon,
+    required this.art,
   });
 }

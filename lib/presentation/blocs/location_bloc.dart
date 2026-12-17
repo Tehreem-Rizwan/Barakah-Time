@@ -99,6 +99,10 @@ class LocationBloc extends Bloc<LocationEvent, LocationState> {
   /// location chosen in the meantime.
   int _request = 0;
 
+  /// Completes once the system location-permission question (if one is
+  /// showing) has been answered, without waiting for the GPS fix.
+  Future<void> get permissionQuestion => _locationService.permissionQuestion;
+
   LocationBloc(this._locationService) : super(LocationInitial()) {
     on<FetchLocation>((event, emit) async {
       final request = ++_request;

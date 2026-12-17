@@ -178,7 +178,10 @@ void main() {
       'memorial_day40',
       'dhikr_kareema',
       'qaza_tracker',
-      'promise_no_ads',
+      'promise_no_account',
+      'promise_private_records',
+      'onboarding_quran_title',
+      'onboarding_quran_desc',
       'widget_empty',
     ];
     for (final code in ['en', 'ar', 'fa', 'ur', 'tr']) {

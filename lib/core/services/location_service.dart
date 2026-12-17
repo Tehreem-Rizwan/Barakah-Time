@@ -137,6 +137,16 @@ class LocationService {
     return f;
   }
 
+  /// Completes once the pending location-permission question (if any) has
+  /// been answered, whatever the answer. Never throws.
+  Future<void> get permissionQuestion async {
+    final pending = _permissionInFlight;
+    if (pending == null) return;
+    try {
+      await pending;
+    } catch (_) {}
+  }
+
   Future<void> _ensurePermission() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw const LocationException(
