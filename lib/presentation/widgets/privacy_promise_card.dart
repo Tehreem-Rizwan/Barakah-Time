@@ -6,8 +6,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import 'app_card.dart';
 
-/// "Our promise": no ads, no data selling, no trackers. Keep this true —
-/// the app ships no ad or analytics SDKs.
+/// "Our promise": what stays true even if the app shows ads one day
+/// (no account needed, data never sold, private worship records, location
+/// only for prayer features). Keep it true; don't promise "no ads" here.
 class PrivacyPromiseCard extends StatelessWidget {
   const PrivacyPromiseCard({super.key});
 
@@ -16,9 +17,9 @@ class PrivacyPromiseCard extends StatelessWidget {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final points = [
-      (Icons.block_rounded, l10n.translate('promise_no_ads')),
+      (Icons.person_off_outlined, l10n.translate('promise_no_account')),
       (Icons.lock_outline_rounded, l10n.translate('promise_no_sell')),
-      (Icons.visibility_off_outlined, l10n.translate('promise_no_tracking')),
+      (Icons.shield_outlined, l10n.translate('promise_private_records')),
       (Icons.location_on_outlined, l10n.translate('promise_location')),
     ];
     return AppCard(

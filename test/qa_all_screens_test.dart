@@ -946,7 +946,18 @@ final _screens = <_Screen>[
       expect(find.text('Scheherazade'), findsOneWidget); // tile subtitle
     },
   ),
-  _Screen('About', () => const AboutPage()),
+  _Screen(
+    'About',
+    () => const AboutPage(),
+    interact: (tester, ctx, l10n) async {
+      await _scrollAll(tester, ctx, 'about');
+      expect(find.text('Quran.com'), findsOneWidget);
+      expect(
+        find.text(l10n.translate('about_licenses'), skipOffstage: false),
+        findsOneWidget,
+      );
+    },
+  ),
   _Screen(
     'Onboarding',
     () => const OnboardingPage(),
