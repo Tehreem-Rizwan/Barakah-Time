@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/localization/app_localizations.dart';
 import '../../core/services/audio_service.dart';
+import '../../core/services/offline_audio.dart';
 import '../../core/utils/arabic_text.dart' as arabic_utils;
 import '../../data/repositories/quran_repository.dart';
 import '../../data/repositories/quran_reading_repository.dart';
@@ -25,6 +26,7 @@ import '../blocs/pulse_bloc.dart';
 import '../blocs/quran_bloc.dart';
 import '../blocs/settings_bloc.dart';
 import '../widgets/widgets.dart';
+import '../widgets/offline_download_button.dart';
 import '../widgets/tafsir_sheet.dart';
 import '../widgets/word_by_word_view.dart';
 import 'hifz_page.dart';
@@ -770,6 +772,12 @@ class _SurahDetailPageState extends State<SurahDetailPage> {
             );
           },
         ),
+        if (widget.surah != null && sl.isRegistered<OfflineAudio>())
+          OfflineDownloadButton(
+            downloads: sl<OfflineAudio>(),
+            surah: widget.surah!.number,
+            translationLang: _translationLang,
+          ),
         FutureBuilder<List<Ayah>>(
           future: _ayahsFuture,
           builder: (context, snapshot) {

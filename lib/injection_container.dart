@@ -17,6 +17,8 @@ import 'package:barakah_time/core/services/location_service.dart';
 import 'package:barakah_time/core/services/supabase_service.dart';
 import 'package:barakah_time/core/services/firebase_service.dart';
 import 'package:barakah_time/core/services/audio_service.dart';
+import 'package:barakah_time/core/services/audio_cache.dart';
+import 'package:barakah_time/core/services/offline_audio.dart';
 import 'package:barakah_time/core/services/notification_service.dart';
 import 'package:barakah_time/core/services/user_data_sync_service.dart';
 import 'package:get_it/get_it.dart';
@@ -113,7 +115,10 @@ Future<void> init() async {
   );
   sl.registerLazySingleton(() => FirebaseService());
   sl.registerLazySingleton(() => UserDataSyncService(sl(), sl()));
-  sl.registerLazySingleton(() => AudioService());
+  sl.registerLazySingleton(
+    () => OfflineAudio(prefs: sl<SharedPreferences>(), cache: AudioCache()),
+  );
+  sl.registerLazySingleton(() => AudioService(downloads: sl<OfflineAudio>()));
   sl.registerLazySingleton(() => NotificationService());
   sl.registerLazySingleton(() => HomeWidgetService());
   sl.registerLazySingleton(

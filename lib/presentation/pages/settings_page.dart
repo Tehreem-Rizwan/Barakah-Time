@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/localization/app_localizations.dart';
 import '../../core/services/notification_service.dart';
+import '../../core/services/offline_audio.dart';
 import '../../data/datasources/local/settings_prefs.dart';
 import '../../core/utils/calculation_methods.dart';
 import '../../domain/entities/prayer_times.dart';
@@ -15,6 +17,7 @@ import '../blocs/auth_bloc.dart';
 import '../blocs/settings_bloc.dart';
 import '../widgets/widgets.dart';
 import 'about_page.dart';
+import 'offline_audio_page.dart';
 import 'prayer_offsets_sheet.dart';
 import 'auth/sign_in_page.dart';
 import 'support_actions.dart';
@@ -278,6 +281,30 @@ class SettingsPage extends StatelessWidget {
                       onTap:
                           () => _showQuranFontSheet(context, state.quranFont),
                     ),
+                    if (GetIt.instance.isRegistered<OfflineAudio>())
+                      ActionTile(
+                        icon: Icons.download_for_offline_outlined,
+                        title: l10n.translate('offline_audio_title'),
+                        subtitle: l10n.translate('offline_audio_desc'),
+                        onTap:
+                            () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder:
+                                    (_) => OfflineAudioPage(
+                                      downloads: GetIt.instance<OfflineAudio>(),
+                                      prefs:
+                                          GetIt.instance
+                                                  .isRegistered<
+                                                    SharedPreferences
+                                                  >()
+                                              ? GetIt.instance<
+                                                SharedPreferences
+                                              >()
+                                              : null,
+                                    ),
+                              ),
+                            ),
+                      ),
                   ]),
                   _gap(),
                   _section(l10n.language, Icons.language),

@@ -6,6 +6,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:just_audio/just_audio.dart';
 
 import 'audio_cache.dart';
+import 'offline_audio.dart';
 
 /// Snapshot of what the app is currently playing.
 ///
@@ -64,6 +65,13 @@ class AudioService {
 
   /// Saves recitations while they stream so they replay offline.
   final AudioCache? _cache;
+
+  /// Surahs the user downloaded for offline listening (played first).
+  final OfflineAudio? _downloads;
+
+  /// Whether every item of the current playlist is on the phone; decides
+  /// which error to show when playback fails.
+  bool _allLocal = false;
   final FlutterTts _tts = FlutterTts();
 
   final StreamController<AudioStatus> _statusController =
@@ -88,11 +96,15 @@ class AudioService {
   final StreamController<int> _repeatController =
       StreamController<int>.broadcast();
 
-  AudioService({AudioCache? cache, bool saveForOffline = true})
-    : _cache =
-          saveForOffline && AudioCache.supported
-              ? (cache ?? AudioCache())
-              : null {
+  AudioService({
+    AudioCache? cache,
+    bool saveForOffline = true,
+    OfflineAudio? downloads,
+  }) : _cache =
+           saveForOffline && AudioCache.supported
+               ? (cache ?? AudioCache())
+               : null,
+       _downloads = downloads {
     unawaited(_cache?.trim());
     _configureSession();
     _initTts();
@@ -101,7 +113,7 @@ class AudioService {
     // only here; without this the bar stalls silently.
     _player.errorStream.listen((e) {
       debugPrint('Audio playback error: ${e.code} ${e.message}');
-      _errorController.add('audio_error_play');
+      _errorController.add(_playErrorKey);
       stop();
     });
   }
@@ -269,6 +281,9 @@ class AudioService {
     try {
       final sources = await Future.wait(urls.map(_sourceFor));
       if (session != _session) return;
+      _allLocal = sources.every(
+        (s) => s is UriAudioSource && s.uri.isScheme('file'),
+      );
       if (sources.length == 1) {
         await _player.setAudioSource(sources.first);
       } else {
@@ -280,7 +295,7 @@ class AudioService {
     } catch (e) {
       debugPrint('Error playing audio: $e');
       if (session != _session) return;
-      _errorController.add('audio_error_play');
+      _errorController.add(_playErrorKey);
       await _player.stop();
       _setStatus(AudioStatus.idle);
     }
@@ -290,6 +305,8 @@ class AudioService {
   /// and saves the file at the same time, so it's offline next time.
   Future<AudioSource> _sourceFor(String url) async {
     final uri = Uri.parse(url);
+    final downloaded = await _downloads?.savedFile(url);
+    if (downloaded != null) return AudioSource.file(downloaded.path);
     final cache = _cache;
     if (cache == null || !(uri.isScheme('https') || uri.isScheme('http'))) {
       return AudioSource.uri(uri);
@@ -306,6 +323,11 @@ class AudioService {
       return AudioSource.uri(uri);
     }
   }
+
+  /// Error l10n key for a failed recording: when part of it isn't on the
+  /// phone the likely cause is no internet, so suggest downloading.
+  String get _playErrorKey =>
+      _allLocal ? 'audio_error_play' : 'audio_error_not_downloaded';
 
   void _onPlayerState(PlayerState state) {
     if (_status.isTts || _status.mediaId == null) return;
