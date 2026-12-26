@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../core/localization/app_localizations.dart';
 import '../widgets/widgets.dart';
 import 'duas_page.dart';
+import 'namaz_page.dart';
 import 'hadith_pages.dart';
 import 'hajj_guide_page.dart';
 import 'hijri_label.dart';
@@ -96,6 +97,12 @@ class ToolsGridPage extends StatelessWidget {
         icon: Icons.explore_outlined,
         label: l10n.qibla_finder,
         page: (_) => const QiblaPage(),
+      ),
+      _Tool(
+        icon: Icons.accessibility_new_rounded,
+        label: l10n.translate('namaz_title'),
+        subtitle: l10n.translate('namaz_tool_subtitle'),
+        page: (_) => const NamazPage(),
       ),
       _Tool(
         icon: Icons.volunteer_activism_outlined,

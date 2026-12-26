@@ -297,17 +297,21 @@ class _RamadanPageState extends State<RamadanPage> {
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.translate('ramadan_reminders')),
-                subtitle: Text(
-                  l10n.translate('ramadan_reminders_desc'),
-                  style: textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
+              // Own Material so the tap ripple shows on the coloured card.
+              Material(
+                type: MaterialType.transparency,
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.translate('ramadan_reminders')),
+                  subtitle: Text(
+                    l10n.translate('ramadan_reminders_desc'),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                   ),
+                  value: _service.remindersEnabled,
+                  onChanged: _toggleReminders,
                 ),
-                value: _service.remindersEnabled,
-                onChanged: _toggleReminders,
               ),
             ],
           ),
